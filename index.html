@@ -61,7 +61,7 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.10-20261129';
+const APP_BUILD='v9.11-20261129';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -113,23 +113,31 @@ const toast=(m,t='ok',em)=>{const e=document.createElement('div');e.className='t
 let netTimer=null,netState='unknown',netBusy=false;
 function showNetStatus(state,msg){
  const el=$('netStatus');if(!el)return;
- if(state==='good'){el.className='';el.style.display='none';return}
- el.style.display='';el.className='show'+(state==='down'?' down':'');
+ if(state==='good'){el.classList.remove('show','down');el.style.display='none';return}
+ el.style.display='';
+ el.classList.add('show');
+ el.classList.toggle('down',state==='down');
  el.textContent=msg;
+}
+function reportNetworkProblem(state,msg){
+ const changed=netState!==state;
+ netState=state;
+ showNetStatus(state,msg);
+ if(changed&&S.user)toast(msg,'bad','⚠️ ');
 }
 async function checkNetworkQuality(){
  if(netBusy)return;netBusy=true;
  try{
-  if(!navigator.onLine){netState='down';showNetStatus('down','📡 Jaringan terputus. Periksa koneksi internet Anda.');return}
+  if(!navigator.onLine){reportNetworkProblem('down','Jaringan terputus. Periksa koneksi internet Anda.');return}
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),7000),start=performance.now();
   try{
    const res=await fetch(SB_URL+'/auth/v1/health?__net='+Date.now(),{method:'GET',headers:{apikey:SB_KEY},cache:'no-store',signal:ctl.signal});
    const ms=Math.round(performance.now()-start);
    if(!res.ok)throw new Error('Server belum merespons normal');
-   if(ms>2500){netState='unstable';showNetStatus('unstable','⚠️ Jaringan tidak stabil ('+ms+' ms). Beberapa data mungkin terlambat tersinkron.');}
+   if(ms>1800){reportNetworkProblem('unstable','Jaringan tidak stabil ('+ms+' ms). Sinkronisasi data mungkin tertunda.');}
    else{const wasBad=netState==='unstable'||netState==='down';netState='good';showNetStatus('good');if(wasBad&&S.user)toast('Koneksi internet kembali stabil.','ok','✅ ');}
   }finally{clearTimeout(timer)}
- }catch(e){netState='unstable';showNetStatus('unstable','⚠️ Jaringan tidak stabil. Periksa internet Anda; sinkronisasi dashboard mungkin tertunda.');}
+ }catch(e){reportNetworkProblem('unstable','Jaringan tidak stabil / server tidak merespons. Periksa koneksi internet Anda.');}
  finally{netBusy=false}
 }
 function startNetworkMonitor(){
@@ -137,8 +145,8 @@ function startNetworkMonitor(){
  checkNetworkQuality();
  netTimer=setInterval(checkNetworkQuality,30000);
 }
-addEventListener('offline',()=>{netState='down';showNetStatus('down','📡 Jaringan terputus. Periksa koneksi internet Anda.')});
-addEventListener('online',()=>{showNetStatus('unstable','🔄 Koneksi kembali terdeteksi. Sedang memeriksa kestabilan jaringan…');checkNetworkQuality()});
+addEventListener('offline',()=>reportNetworkProblem('down','Jaringan terputus. Periksa koneksi internet Anda.'));
+addEventListener('online',()=>{showNetStatus('unstable','Koneksi terdeteksi kembali. Sedang memeriksa kestabilan jaringan…');checkNetworkQuality()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNetworkQuality()});
 startNetworkMonitor();
 const logoSvg=(s=44)=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#e5410b"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lg)"/><path d="M10 46V20l11 14 11-14v26M38 20h6v26h-6zM48 20h6v26h-6z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>`;
