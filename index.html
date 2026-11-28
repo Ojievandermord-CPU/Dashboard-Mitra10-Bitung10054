@@ -51,15 +51,17 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
 #login .b:disabled{opacity:.72;cursor:wait;filter:none;transform:none}
 .logo small:last-child{letter-spacing:.15px}
 #login .card{max-width:94vw}
- .reminder{padding:12px 16px;border-radius:12px;margin:10px 0;font-weight:700;border:1px solid #33415f}.reminder.good{background:#123a2c;color:#a7f3d0;border-color:#166534}.reminder.warn{background:#3b2630;color:#fecdd3;border-color:#9f1239}.reminder.login-gap{background:#1c2944;color:#cbd5e1;font-weight:600} </style></head><body>
-<canvas id="fx"></canvas><div id="toasts"></div><div id="modal" onclick="if(event.target==this)closeM()"><div id="mb"></div></div>
+ .reminder{padding:12px 16px;border-radius:12px;margin:10px 0;font-weight:700;border:1px solid #33415f}.reminder.good{background:#123a2c;color:#a7f3d0;border-color:#166534}.reminder.warn{background:#3b2630;color:#fecdd3;border-color:#9f1239}.reminder.login-gap{background:#1c2944;color:#cbd5e1;font-weight:600}
+#netStatus{display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:1000;width:min(92vw,560px);padding:11px 16px;border-radius:11px;font-weight:700;text-align:center;box-shadow:0 6px 22px #0008;border:1px solid #f59e0b;background:#713f12;color:#fef3c7}#netStatus.show{display:block}#netStatus.down{background:#7f1d1d;border-color:#ef4444;color:#fee2e2}#netStatus.good{background:#14532d;border-color:#22c55e;color:#dcfce7}
+ </style></head><body>
+<canvas id="fx"></canvas><div id="toasts"></div><div id="netStatus" role="status" aria-live="polite"></div><div id="modal" onclick="if(event.target==this)closeM()"><div id="mb"></div></div>
 <div id="login"><div style="margin:auto;padding:40px;text-align:center;color:#8fa0bf">⏳ Memuat dashboard Mitra10 Bitung Cikupa…</div></div><div id="app" style="display:none"></div>
 <div id="err" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:99;background:#7f1d1d;color:#fff;padding:10px 16px;font:13px system-ui"></div>
 <script>onerror=function(m){var e=document.getElementById("err");e.style.display="block";e.textContent="Terjadi kesalahan: "+m+" — coba muat ulang (Ctrl+F5) atau buka dengan Chrome/Edge."}</script>
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.8-20261129';
+const APP_BUILD='v9.9-20261129';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -107,6 +109,38 @@ const PAL=['#ff6a13','#2f7bff','#22c55e','#facc15','#a855f7','#06b6d4','#ef4444'
 (function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x=(p.x+p.vx+c.width)%c.width;p.y=(p.y+p.vy+c.height)%c.height;x.fillStyle='#ff6a1366';x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(f)})()})();
 const countUp=()=>document.querySelectorAll('[data-n]').forEach(e=>{const t=+e.dataset.n,f=e.dataset.f||'n',s=performance.now();(function st(n){const k=Math.min(1,(n-s)/900),v=t*k;e.textContent=f=='rp'?'Rp '+rpc(v):f=='p'?v.toFixed(1)+'%':Math.round(v).toLocaleString('id-ID');if(k<1)requestAnimationFrame(st)})(s)});
 const toast=(m,t='ok',em)=>{const e=document.createElement('div');e.className='t '+t;e.textContent=(em!==undefined?em:(t=='ok'?'👍 ':'❌ '))+m;$('toasts').appendChild(e);setTimeout(()=>e.remove(),4500)};
+/* Pemantauan koneksi: cek status browser + latensi endpoint Supabase */
+let netTimer=null,netState='unknown',netBusy=false;
+function showNetStatus(state,msg){
+ const el=$('netStatus');if(!el)return;
+ if(state==='good'){el.className='';el.style.display='none';return}
+ el.className='show'+(state==='down'?' down':'');
+ el.textContent=msg;
+}
+async function checkNetworkQuality(){
+ if(netBusy)return;netBusy=true;
+ try{
+  if(!navigator.onLine){netState='down';showNetStatus('down','📡 Jaringan terputus. Periksa koneksi internet Anda.');return}
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),7000),start=performance.now();
+  try{
+   const res=await fetch(SB_URL+'/auth/v1/health?__net='+Date.now(),{method:'GET',headers:{apikey:SB_KEY},cache:'no-store',signal:ctl.signal});
+   const ms=Math.round(performance.now()-start);
+   if(!res.ok)throw new Error('Server belum merespons normal');
+   if(ms>2500){netState='unstable';showNetStatus('unstable','⚠️ Jaringan tidak stabil ('+ms+' ms). Beberapa data mungkin terlambat tersinkron.');}
+   else{const wasBad=netState==='unstable'||netState==='down';netState='good';showNetStatus('good');if(wasBad&&S.user)toast('Koneksi internet kembali stabil.','ok','✅ ');}
+  }finally{clearTimeout(timer)}
+ }catch(e){netState='unstable';showNetStatus('unstable','⚠️ Jaringan tidak stabil. Periksa internet Anda; sinkronisasi dashboard mungkin tertunda.');}
+ finally{netBusy=false}
+}
+function startNetworkMonitor(){
+ if(netTimer)clearInterval(netTimer);
+ checkNetworkQuality();
+ netTimer=setInterval(checkNetworkQuality,30000);
+}
+addEventListener('offline',()=>{netState='down';showNetStatus('down','📡 Jaringan terputus. Periksa koneksi internet Anda.')});
+addEventListener('online',()=>{showNetStatus('unstable','🔄 Koneksi kembali terdeteksi. Sedang memeriksa kestabilan jaringan…');checkNetworkQuality()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNetworkQuality()});
+startNetworkMonitor();
 const logoSvg=(s=44)=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#e5410b"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lg)"/><path d="M10 46V20l11 14 11-14v26M38 20h6v26h-6zM48 20h6v26h-6z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>`;
 const brand=(s)=>`<div class="logo">${logoSvg(s)}<div><b>MITRA10</b><small>BITUNG CIKUPA</small><small style="color:#ff9a54;font-weight:700">presented by : Sahroji</small></div></div>`;
 /* ---------- backend (Supabase / demo) ---------- */
