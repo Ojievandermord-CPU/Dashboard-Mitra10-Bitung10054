@@ -114,7 +114,7 @@ let netTimer=null,netState='unknown',netBusy=false;
 function showNetStatus(state,msg){
  const el=$('netStatus');if(!el)return;
  if(state==='good'){el.className='';el.style.display='none';return}
- el.className='show'+(state==='down'?' down':'');
+ el.style.display='';el.className='show'+(state==='down'?' down':'');
  el.textContent=msg;
 }
 async function checkNetworkQuality(){
