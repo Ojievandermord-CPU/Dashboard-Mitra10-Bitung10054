@@ -59,7 +59,7 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.7-20261129';
+const APP_BUILD='v9.8-20261129';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -395,10 +395,27 @@ function alarm(what,own){_al++;let o=$('alarm');if(!o){o=document.createElement(
 function closeAlarm(){const o=$('alarm');if(o)o.style.display='none';stopSirine()}
 function cntBad(){return(S.act||[]).filter(a=>/PERCOBAAN/.test(a.action)).length}
 function ownerAlert(){const a=(S.act||[]).find(x=>/PERCOBAAN/.test(x.action));if(a)toast('🚨 '+(a.name||a.email)+' mencoba: '+(a.detail||'-'),'bad');beep()}
+async function loadOwnerCapacity(){
+ const box=$('ownerCapacityPanel');if(!box||!isOw()||!sb)return;
+ box.innerHTML='<h3>🧮 Kapasitas Supabase</h3><p class="mu">Memuat kapasitas database aktual…</p>';
+ try{
+  const r=await sb.rpc('m10_owner_capacity');if(r.error)throw r.error;
+  const q=r.data||{},used=Number(q.database_used_mb||0),limit=Number(q.database_limit_mb||500),left=Number(q.database_remaining_mb||0),pct=Math.min(100,Number(q.database_percent||0));
+  const color=pct>=90?'var(--rd)':pct>=75?'var(--yl)':'var(--gr)';
+  box.innerHTML='<div class="flt" style="justify-content:space-between"><h3 style="margin:0">🧮 Kapasitas Supabase</h3><span class="chip cB">Paket '+esc(String(q.plan||'Free').toUpperCase())+'</span></div>'+
+   '<div class="grid"><div><small class="mu">Database terpakai</small><div style="font-size:23px;font-weight:800">'+used.toFixed(2)+' MB</div></div><div><small class="mu">Kapasitas database</small><div style="font-size:23px;font-weight:800">'+limit+' MB</div></div><div><small class="mu">Sisa kapasitas</small><div style="font-size:23px;font-weight:800;color:'+color+'">'+left.toFixed(2)+' MB</div></div><div><small class="mu">Pemakaian</small><div style="font-size:23px;font-weight:800;color:'+color+'">'+pct.toFixed(2)+'%</div></div></div>'+
+   '<div class="bar" style="height:12px;margin:10px 0"><i style="width:'+pct+'%;background:'+color+'"></i></div>'+
+   '<p class="mu" style="font-size:11px">Database dihitung langsung dari PostgreSQL. Diperbarui: '+(q.sampled_at?new Date(q.sampled_at).toLocaleString('id-ID'):'-')+'. Batas peringatan: 75% (waspada) dan 90% (kritis).</p>'+
+   '<div class="reminder '+(pct>=90?'warn':pct>=75?'warn':'good')+'">'+(pct>=90?'🔴 Kapasitas database kritis. Segera evaluasi paket/arsip data.':pct>=75?'🟡 Kapasitas mulai tinggi. Siapkan tindakan sebelum mencapai batas.':'🟢 Kapasitas database masih dalam batas aman.')+'</div>'+
+   '<p class="mu" style="font-size:11px">Catatan: kartu ini memantau ukuran database dan kuota Free 500 MB. Pemakaian Realtime, bandwidth/egress, dan Storage bukan bagian dari angka database ini; pantau terpisah melalui Supabase Usage. Refresh kartu saat membuka Pengaturan Owner.</p>'+
+   '<a class="b x" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/hvdhzqirqmuhwzuikezw/usage">Buka detail Usage Supabase ↗</a>';
+ }catch(e){box.innerHTML='<h3>🧮 Kapasitas Supabase</h3><p class="no">Gagal memuat kapasitas: '+esc(e.message||String(e))+'</p><small class="mu">Pastikan login sebagai Owner dan koneksi internet aktif.</small>'}
+}
 function monHtml(){const us=S.users||[],ap=us.filter(u=>u.status==='approved'&&u.role!=='owner').length,pe=us.filter(u=>u.status==='pending').length,bl=us.filter(u=>u.status==='blocked').length,on=S.online||[];
+ // Kapasitas database dimuat terpisah melalui RPC khusus Owner.
  const g={};(S.act||[]).filter(a=>/PERCOBAAN/.test(a.action)).forEach(a=>{const x=g[a.email]=g[a.email]||{n:a.name||a.email,e:a.email,c:0,l:a.at,t:{}};x.c++;x.t[a.detail||'-']=(x.t[a.detail||'-']||0)+1;if(a.at>x.l)x.l=a.at});const rows=Object.values(g).sort((a,b)=>b.c-a.c);
  const kp=(l,v,c,s)=>'<div class="card"><small>'+l+'</small><div style="font-size:24px;font-weight:700;color:'+c+'">'+v+'</div><small>'+s+'</small></div>';
- return '<h3>📊 Monitoring Sales (Owner)</h3><div class="grid">'+kp('Sales disetujui',ap,'var(--tx)','akun aktif terdaftar')+kp('Sedang aktif sekarang',on.length,'var(--gr)',on.map(o=>esc(o.name)).join(', ')||'-')+kp('Menunggu / Diblokir',pe+' / '+bl,'var(--yl)','')+kp('Pelaku percobaan',rows.length,'var(--rd)','orang')+'</div><h3 style="margin-top:12px">🚨 Sales dengan indikasi mengambil data</h3>'+tbl(['Nama','Email','Total percobaan','Rincian percobaan','Terakhir'],rows.map(r=>[esc(r.n),esc(r.e),r.c,Object.entries(r.t).map(([k,v])=>esc(k)+' ×'+v).join('<br>'),new Date(r.l).toLocaleString('id-ID')]),'260px')}
+ return '<h3>📊 Monitoring Sales (Owner)</h3><div id="ownerCapacityPanel" class="card" style="margin:12px 0;border-color:#3b82f6"><h3>🧮 Kapasitas Supabase</h3><p class="mu">Memuat kapasitas database aktual…</p></div><div class="grid">'+kp('Sales disetujui',ap,'var(--tx)','akun aktif terdaftar')+kp('Sedang aktif sekarang',on.length,'var(--gr)',on.map(o=>esc(o.name)).join(', ')||'-')+kp('Menunggu / Diblokir',pe+' / '+bl,'var(--yl)','')+kp('Pelaku percobaan',rows.length,'var(--rd)','orang')+'</div><h3 style="margin-top:12px">🚨 Sales dengan indikasi mengambil data</h3>'+tbl(['Nama','Email','Total percobaan','Rincian percobaan','Terakhir'],rows.map(r=>[esc(r.n),esc(r.e),r.c,Object.entries(r.t).map(([k,v])=>esc(k)+' ×'+v).join('<br>'),new Date(r.l).toLocaleString('id-ID')]),'260px')}
 async function resetFU(n){if(!isOw())return deny('Reset follow up',1);if(!confirm(n?'Reset status FU customer ini menjadi Belum FU?':'Reset SEMUA status FU bulan ini menjadi Belum FU?'))return;
  if(MODE==='sb'){let q=sb.from('m10_followups').delete().eq('month',MK);if(n)q=q.eq('member_no',n);const r=await q;if(r.error)return toast('Gagal reset: '+r.error.message,'bad')}else if(MODE==='demo'){const f=LS.g('fu_'+MK,{});if(n)delete f[n];else Object.keys(f).forEach(k=>delete f[k]);LS.s('fu_'+MK,f)}
  if(n)delete S.fu[n];else S.fu={};BE.log('RESET FU',n||'SEMUA');toast('Status FU direset');render(true)}
@@ -446,7 +463,7 @@ function go(v,f){const d={q:'',cl:'',fu:'',bp:'',pic:'',pn:'',z:'',t:'',all:fals
 function render(soft){charts.forEach(c=>c.destroy());charts=[];if(!S.user)return;if(BASE_D){D=makePeriodData();prep();}
  $('nav').innerHTML=NAV.filter(n=>n[0]!='mon'||isOw()).map(n=>`<button class="${S.view==n[0]?'on':''}" onclick="go('${n[0]}')">${n[1]}<span>${n[2]}</span></button>`).join('');
  const up=S.up;$('upd').innerHTML=`Data transaksi s/d <b>${fd(D.asof)}</b><br>Upload terakhir: <b>${up?new Date(up.at).toLocaleString('id-ID')+' oleh '+esc(up.by):'data awal (Excel)'}</b>`;
- $('main').innerHTML=dateBar()+msgBar()+reminderBar()+promoBar()+V[S.view]();if(!soft||true)setTimeout(()=>{if(S.view=='set')filtU();countUp();enhanceTables();(AFTER[S.view]||(()=>0))()},30)}
+ $('main').innerHTML=dateBar()+msgBar()+reminderBar()+promoBar()+V[S.view]();if(!soft||true)setTimeout(()=>{if(S.view=='set'){filtU();if(isOw())loadOwnerCapacity()}countUp();enhanceTables();(AFTER[S.view]||(()=>0))()},30)}
 const AFTER={};const V={};
 V.mon=()=>'<h2>🚨 Monitoring Aktivitas Terlarang</h2><div class="card" id="mon">'+monHtml()+'</div><div class="card" style="margin-top:14px"><h3>Log aktivitas terbaru</h3>'+tbl(['Waktu','User','Aksi','Detail'],(S.act||[]).map(a=>[new Date(a.at).toLocaleString('id-ID'),esc(a.email),/PERCOBAAN/.test(a.action)?'<span class="no">❌ '+esc(a.action)+'</span>':esc(a.action),esc(a.detail)]),'380px')+'</div>';
 function fuPeriodCounts(){const vals=S.fuHistory&&S.fuHistory.length?S.fuHistory:Object.values(S.fu||{}),today=new Date(),sameDay=d=>{const x=new Date(d);return x.getFullYear()===today.getFullYear()&&x.getMonth()===today.getMonth()&&x.getDate()===today.getDate()},sameMonth=d=>{const x=new Date(d);return x.getFullYear()===today.getFullYear()&&x.getMonth()===today.getMonth()};return{today:vals.filter(x=>x.fu_at&&sameDay(x.fu_at)).length,month:vals.filter(x=>x.fu_at&&sameMonth(x.fu_at)).length,year:vals.filter(x=>x.fu_at&&new Date(x.fu_at).getFullYear()===today.getFullYear()).length}}
