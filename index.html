@@ -59,7 +59,7 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.2-20261129';
+const APP_BUILD='v9.3-20261129';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -217,7 +217,25 @@ async function doLogin(reg){
  }catch(x){console.error('Login error:',x);const m=$('lm');if(m)m.textContent='Login gagal diproses. Periksa koneksi internet lalu coba kembali.';}
  finally{if($('login')&&$('login').style.display!=='none')setLoginLoading(false);}
 }
-async function boot(){if(MODE=='cl'){const me=await CLU.me();return enter({email:me.email||me.id||'-',name:me.name||'Pengguna',role:me.isOwner?'owner':me.canEdit?'editor':'member'})}if(demo)return showLogin();const code=new URLSearchParams(location.search).get('code');if(code){const ex=await sb.auth.exchangeCodeForSession(code);if(ex.error){REC=false;try{history.replaceState(null,'',location.pathname)}catch(e){}return showLogin('Link reset tidak valid atau kedaluwarsa. Silakan minta Owner mengirim link baru.')}REC=true;return showReset()}if(REC){const ss=await sb.auth.getSession();if(ss.data.session)return showReset();return showLogin('Sesi reset tidak ditemukan. Minta Owner mengirim link reset baru.')}const {data}=await sb.auth.getSession();if(!data.session)return showLogin();S.uid=data.session.user.id;
+async function ensureLatestBuild(){
+ // Periksa HTML yang sedang dipublikasikan sebelum memulihkan sesi/login.
+ // Query unik + no-store membantu menghindari HTML versi lama dari cache.
+ if(REC||new URLSearchParams(location.search).has('code'))return false;
+ try{
+  const response=await fetch(location.pathname+'?__latest='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+  if(!response.ok)return false;
+  const html=await response.text();
+  const found=html.match(/const APP_BUILD=['"]([^'"]+)['"]/);
+  if(found&&found[1]!==APP_BUILD){
+   const next=new URL(location.href);
+   next.searchParams.set('__refresh',found[1]);
+   location.replace(next.toString());
+   return true;
+  }
+ }catch(e){console.warn('Pemeriksaan versi terbaru gagal sementara:',e)}
+ return false;
+}
+async function boot(){if(await ensureLatestBuild())return;if(MODE=='cl'){const me=await CLU.me();return enter({email:me.email||me.id||'-',name:me.name||'Pengguna',role:me.isOwner?'owner':me.canEdit?'editor':'member'})}if(demo)return showLogin();const code=new URLSearchParams(location.search).get('code');if(code){const ex=await sb.auth.exchangeCodeForSession(code);if(ex.error){REC=false;try{history.replaceState(null,'',location.pathname)}catch(e){}return showLogin('Link reset tidak valid atau kedaluwarsa. Silakan minta Owner mengirim link baru.')}REC=true;return showReset()}if(REC){const ss=await sb.auth.getSession();if(ss.data.session)return showReset();return showLogin('Sesi reset tidak ditemukan. Minta Owner mengirim link reset baru.')}const {data}=await sb.auth.getSession();if(!data.session)return showLogin();S.uid=data.session.user.id;
  const pr=await sb.from('m10_profiles').select('*').eq('id',data.session.user.id).single();const p=pr.data;
  if(!p||p.status!='approved'){await sb.auth.signOut();return showLogin(p&&p.status=='blocked'?'Akun diblokir.':'Akun belum disetujui Owner/Editor.')}
  enter({email:p.email,name:p.name||p.email,role:p.role})}  /* sesi tersimpan => Owner & user disetujui langsung masuk tanpa login ulang */
@@ -230,7 +248,7 @@ async function enter(u){if(u.role==='owner')u.name='Sahroji';S.user=u;await BE.l
  <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>`;BE.log('LOGIN');guardInit();startPresence();startIdleGuard();startBuildGuard();render()}
 /* ---------- sesi idle & pemeriksaan versi aplikasi ---------- */
 const IDLE_LIMIT_MS=30*60*1000; // 30 menit tanpa aktivitas
-let idleTimer=null,buildCheckTimer=null;
+let idleTimer=null,buildCheckTimer=null,idleListenersStarted=false;
 async function expireSession(reason){
  if(!S.user)return;
  if(idleTimer){clearTimeout(idleTimer);idleTimer=null}
@@ -247,8 +265,11 @@ function resetIdleTimer(){
 }
 function startIdleGuard(){
  if(!S.user)return;
- const activityEvents=['pointerdown','keydown','touchstart','click','wheel','scroll','input','change'];
- activityEvents.forEach(ev=>addEventListener(ev,resetIdleTimer,{passive:true}));
+ if(!idleListenersStarted){
+  const activityEvents=['pointerdown','keydown','touchstart','click','wheel','scroll','input','change'];
+  activityEvents.forEach(ev=>addEventListener(ev,resetIdleTimer,{passive:true}));
+  idleListenersStarted=true;
+ }
  resetIdleTimer();
 }
 async function checkApplicationBuild(){
