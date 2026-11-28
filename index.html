@@ -52,7 +52,7 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
 .logo small:last-child{letter-spacing:.15px}
 #login .card{max-width:94vw}
  .reminder{padding:12px 16px;border-radius:12px;margin:10px 0;font-weight:700;border:1px solid #33415f}.reminder.good{background:#123a2c;color:#a7f3d0;border-color:#166534}.reminder.warn{background:#3b2630;color:#fecdd3;border-color:#9f1239}.reminder.login-gap{background:#1c2944;color:#cbd5e1;font-weight:600}
-#netStatus{display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:1000;width:min(92vw,560px);padding:11px 16px;border-radius:11px;font-weight:700;text-align:center;box-shadow:0 6px 22px #0008;border:1px solid #f59e0b;background:#713f12;color:#fef3c7}#netStatus.show{display:block}#netStatus.down{background:#7f1d1d;border-color:#ef4444;color:#fee2e2}#netStatus.good{background:#14532d;border-color:#22c55e;color:#dcfce7}
+#netStatus{display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:1000;width:min(92vw,560px);padding:11px 16px;border-radius:11px;font-weight:700;text-align:center;box-shadow:0 6px 22px #0008;border:1px solid #f59e0b;background:#713f12;color:#fef3c7}#netStatus.show{display:block}#netStatus.net-in-app{position:sticky;top:0;left:auto;transform:none;width:calc(100% - 24px);max-width:900px;margin:8px auto;z-index:1000}#netStatus.down{background:#7f1d1d;border-color:#ef4444;color:#fee2e2}#netStatus.good{background:#14532d;border-color:#22c55e;color:#dcfce7}
  </style></head><body>
 <canvas id="fx"></canvas><div id="toasts"></div><div id="netStatus" role="status" aria-live="polite"></div><div id="modal" onclick="if(event.target==this)closeM()"><div id="mb"></div></div>
 <div id="login"><div style="margin:auto;padding:40px;text-align:center;color:#8fa0bf">⏳ Memuat dashboard Mitra10 Bitung Cikupa…</div></div><div id="app" style="display:none"></div>
@@ -61,7 +61,7 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.9-20261129';
+const APP_BUILD='v9.10-20261129';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -211,7 +211,7 @@ function recordLoginFailure(){
 }
 function resetLoginGuard(){try{localStorage.removeItem(LOGIN_GUARD_KEY)}catch(e){}if(loginGuardTimer){clearInterval(loginGuardTimer);loginGuardTimer=null}}
 /* ---------- login ---------- */
-function showLogin(msg){$('app').style.display='none';$('login').style.display='flex';let m=1;
+function showLogin(msg){const ns=$('netStatus');if(ns){ns.classList.remove('net-in-app');document.body.insertBefore(ns,$('login'));} $('app').style.display='none';$('login').style.display='flex';let m=1;
  $('login').innerHTML=`<div class="card">${brand(70)}<h2 style="margin-top:14px">Kontrol Member <small class="mu" style="font-weight:400">v9.0</small></h2><p class="mu">Login dengan email yang sudah didaftarkan</p>
  <input id="le" type="email" placeholder="Email"><input id="lp" type="password" placeholder="Password"><input id="ln" placeholder="Nama Sales (wajib diisi saat daftar baru)">
  <p style="color:#fca5a5;min-height:18px" id="lm">${msg||''}</p><button id="loginBtn" class="b o" style="width:100%;padding:10px" onclick="doLogin(0)">Masuk</button>
@@ -281,7 +281,7 @@ async function toggleMaintenance(){if(!isOw())return deny('Kunci sistem',1);cons
 async function enter(u){if(u.role==='owner')u.name='Sahroji';S.user=u;await BE.load();const prev=(S.act||[]).filter(a=>a.email===u.email&&String(a.action||'').toUpperCase()==='LOGIN').sort((a,b)=>new Date(b.at)-new Date(a.at))[0];S.loginGap=prev?Math.max(0,Date.now()-new Date(prev.at).getTime()):0;if(S.maintenance&&S.maintenance.active&&!isOw()){S.user=null;return showMaintenance()}let j=null;if(MODE==='sb'){j=await BE.loadData();if(j)D=j;else if(D.empty)await unlockEmb()}else{j=await BE.loadData();if(j)D=j}prep();BASE_D=D?JSON.parse(JSON.stringify(D)):null;initPeriod();BE.sub();$('login').style.display='none';$('app').style.display='block';
  $('app').innerHTML=`<header>${brand(40)}<div style="font-weight:700;font-size:16px"><span class="live"></span>Welcome, ${esc(u.name)} - ${u.role==='owner'?'Owner':u.role==='editor'?'Editor':'Member'} <small class="mu" style="font-weight:400">v9.0</small></div><div class="upd" id="upd"></div>
  <div class="mu" style="font-size:12px">${u.role[0].toUpperCase()+u.role.slice(1)} ${isOw()?`<button class="b ${S.maintenance&&S.maintenance.active?'g':'r'}" onclick="toggleMaintenance()">${S.maintenance&&S.maintenance.active?'🔓 Buka Sistem':'🔒 Kunci Sistem'}</button>`:''} ${MODE=='cl'?'':'<button class="b x" onclick="logout()">Keluar</button>'}</div></header>
- <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>`;BE.log('LOGIN');guardInit();startPresence();startIdleGuard();startBuildGuard();render()}
+ <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>`;const ns=$('netStatus');if(ns){ns.classList.add('net-in-app');$('app').insertBefore(ns,$('app').firstChild);}BE.log('LOGIN');guardInit();startPresence();startIdleGuard();startBuildGuard();render()}
 /* ---------- sesi idle & pemeriksaan versi aplikasi ---------- */
 const IDLE_LIMIT_MS=30*60*1000; // 30 menit tanpa aktivitas
 let idleTimer=null,buildCheckTimer=null,idleListenersStarted=false;
