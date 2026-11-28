@@ -61,7 +61,7 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.11-20261129';
+const APP_BUILD='v9.12-20261129';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -221,12 +221,13 @@ function resetLoginGuard(){try{localStorage.removeItem(LOGIN_GUARD_KEY)}catch(e)
 /* ---------- login ---------- */
 function showLogin(msg){const ns=$('netStatus');if(ns){ns.classList.remove('net-in-app');document.body.insertBefore(ns,$('login'));} $('app').style.display='none';$('login').style.display='flex';let m=1;
  $('login').innerHTML=`<div class="card">${brand(70)}<h2 style="margin-top:14px">Kontrol Member <small class="mu" style="font-weight:400">v9.0</small></h2><p class="mu">Login dengan email yang sudah didaftarkan</p>
- <input id="le" type="email" placeholder="Email"><input id="lp" type="password" placeholder="Password"><input id="ln" placeholder="Nama Sales (wajib diisi saat daftar baru)">
+ <input id="le" type="email" placeholder="Email"><div style="position:relative;width:100%;margin:8px 0"><input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;padding-right:52px;margin:0"><button type="button" id="toggleLoginPassword" aria-label="Lihat password" title="Lihat password" onclick="toggleLoginPasswordVisibility()" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--mu,#94a3b8);font-size:20px;padding:6px 8px;cursor:pointer">👁️</button></div><input id="ln" placeholder="Nama Sales (wajib diisi saat daftar baru)">
  <p style="color:#fca5a5;min-height:18px" id="lm">${msg||''}</p><button id="loginBtn" class="b o" style="width:100%;padding:10px" onclick="doLogin(0)">Masuk</button>
  <button id="registerBtn" class="b x" style="width:100%;margin-top:6px" onclick="doLogin(1)">Daftar (menunggu persetujuan Owner/Editor)</button>
  <button class="lnk" style="margin-top:12px" onclick="showForgot()">🔑 Lupa password?</button>
  <button id="installAppBtn" class="b g" style="width:100%;margin-top:12px;display:none" onclick="installDashboardApp()">📲 Pasang Ikon Dashboard</button><small class="mu" style="display:block;margin-top:8px">Agar mudah dibuka, tambahkan dashboard ke Layar Utama HP melalui menu Chrome ⋮ → Instal aplikasi / Tambahkan ke Layar utama.</small>
  ${demo?'<small class="mu">Mode demo (Supabase belum diisi)</small>':''}</div>`;setLoginGuardUI()}
+function toggleLoginPasswordVisibility(){const p=$('lp'),b=$('toggleLoginPassword');if(!p||!b)return;const reveal=p.type==='password';p.type=reveal?'text':'password';b.textContent=reveal?'🙈':'👁️';b.setAttribute('aria-label',reveal?'Sembunyikan password':'Lihat password');b.title=reveal?'Sembunyikan password':'Lihat password'}
 function demoIn(r){enter({email:r+'@demo.local',name:r=='owner'?'Owner':'Sales Demo',role:r})}
 function setLoginLoading(on,label){
  const b=$('loginBtn'),r=$('registerBtn'),m=$('lm');
