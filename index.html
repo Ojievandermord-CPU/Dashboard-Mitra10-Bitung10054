@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1220"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.json"><link rel="icon" type="image/svg+xml" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg">
 <title>Dashboard Kontrol Member - Mitra10 Bitung Cikupa</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -59,7 +59,7 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.3-20261129';
+const APP_BUILD='v9.4-20261129';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -183,6 +183,7 @@ function showLogin(msg){$('app').style.display='none';$('login').style.display='
  <p style="color:#fca5a5;min-height:18px" id="lm">${msg||''}</p><button id="loginBtn" class="b o" style="width:100%;padding:10px" onclick="doLogin(0)">Masuk</button>
  <button id="registerBtn" class="b x" style="width:100%;margin-top:6px" onclick="doLogin(1)">Daftar (menunggu persetujuan Owner/Editor)</button>
  <button class="lnk" style="margin-top:12px" onclick="showForgot()">🔑 Lupa password?</button>
+ <button id="installAppBtn" class="b g" style="width:100%;margin-top:12px;display:none" onclick="installDashboardApp()">📲 Pasang Ikon Dashboard</button><small class="mu" style="display:block;margin-top:8px">Agar mudah dibuka, tambahkan dashboard ke Layar Utama HP melalui menu Chrome ⋮ → Instal aplikasi / Tambahkan ke Layar utama.</small>
  ${demo?'<small class="mu">Mode demo (Supabase belum diisi)</small>':''}</div>`;setLoginGuardUI()}
 function demoIn(r){enter({email:r+'@demo.local',name:r=='owner'?'Owner':'Sales Demo',role:r})}
 function setLoginLoading(on,label){
@@ -596,4 +597,12 @@ V.belum=()=>{const one=D.members.filter(m=>m.tc===1),L=msort(filt()),P=50,nq=(S.
  tbl(['No Member','Nama','WhatsApp'],N.slice(0,100).map(x=>[x[0],esc(x[1]),x[2]?'<a class="b g" target="_blank" href="https://wa.me/'+ph(x[2])+'?text='+encodeURIComponent(S.script.replace(/{nama}/g,x[1]).replace(/{item}/g,'belanja Anda').replace(/{sales}/g,'Tim Mitra10 Bitung Cikupa').replace(/{pic}/g,'-').replace(/{pdd}/g,'-'))+'">💬 '+esc(x[2])+'</a>':'-']),'260px')+(N.length>100?'<small class="mu">Menampilkan 100 pertama, gunakan pencarian untuk mempersempit.</small>':'')+'</div>'};
 
 loadEmb().then(j=>{D=j;boot()}).catch(e=>{document.getElementById('login').innerHTML='<p style="margin:auto;color:#fca5a5;padding:30px">Browser tidak mendukung pembukaan data terkompres. Gunakan Chrome/Edge/Safari versi terbaru.</p>'});
+</script>
+<script>
+/* PWA Mitra10 Bitung: install prompt + service worker */
+let m10InstallPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();m10InstallPrompt=e;const b=document.getElementById('installAppBtn');if(b)b.style.display='block'});
+window.addEventListener('appinstalled',()=>{m10InstallPrompt=null;const b=document.getElementById('installAppBtn');if(b)b.style.display='none'});
+async function installDashboardApp(){if(!m10InstallPrompt){alert('Buka menu Chrome ⋮ lalu pilih Instal aplikasi atau Tambahkan ke Layar utama.');return}m10InstallPrompt.prompt();await m10InstallPrompt.userChoice;m10InstallPrompt=null;const b=document.getElementById('installAppBtn');if(b)b.style.display='none'}
+if('serviceWorker' in navigator && location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA service worker:',e)));}
 </script></body></html>
