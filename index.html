@@ -59,7 +59,7 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.6-20261129';
+const APP_BUILD='v9.7-20261129';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -179,7 +179,7 @@ function resetLoginGuard(){try{localStorage.removeItem(LOGIN_GUARD_KEY)}catch(e)
 /* ---------- login ---------- */
 function showLogin(msg){$('app').style.display='none';$('login').style.display='flex';let m=1;
  $('login').innerHTML=`<div class="card">${brand(70)}<h2 style="margin-top:14px">Kontrol Member <small class="mu" style="font-weight:400">v9.0</small></h2><p class="mu">Login dengan email yang sudah didaftarkan</p>
- <input id="le" type="email" placeholder="Email"><input id="lp" type="password" placeholder="Password"><input id="ln" placeholder="Nama Sales (khusus daftar baru)">
+ <input id="le" type="email" placeholder="Email"><input id="lp" type="password" placeholder="Password"><input id="ln" placeholder="Nama Sales (wajib diisi saat daftar baru)">
  <p style="color:#fca5a5;min-height:18px" id="lm">${msg||''}</p><button id="loginBtn" class="b o" style="width:100%;padding:10px" onclick="doLogin(0)">Masuk</button>
  <button id="registerBtn" class="b x" style="width:100%;margin-top:6px" onclick="doLogin(1)">Daftar (menunggu persetujuan Owner/Editor)</button>
  <button class="lnk" style="margin-top:12px" onclick="showForgot()">🔑 Lupa password?</button>
@@ -194,8 +194,9 @@ function setLoginLoading(on,label){
 }
 async function doLogin(reg){
  if(!reg&&loginWaitLeft()>0){setLoginGuardUI();return}
- const e=$('le').value.trim(),p=$('lp').value;
+ const e=$('le').value.trim(),p=$('lp').value,salesName=($('ln').value||'').trim();
  if(!e||!p)return $('lm').textContent='Isi email dan password';
+ if(reg&&!salesName){$('lm').textContent='Nama Sales wajib diisi untuk pendaftaran akun baru. Silakan isi nama lengkap terlebih dahulu.';$('ln').focus();return}
  setLoginLoading(true,reg?'Memproses pendaftaran…':'Memverifikasi akun…');
  try{
   if(demo){
@@ -207,7 +208,7 @@ async function doLogin(reg){
    const locked=recordLoginFailure();$('lm').textContent=locked?'Tiga kali salah login. Login dikunci selama 30 detik.':'Email atau password salah. Percobaan gagal '+(getLoginGuard().count||0)+'/3.';return;
   }
   if(reg){
-   const r=await sb.auth.signUp({email:e,password:p,options:{data:{name:$('ln').value||e}}});
+   const r=await sb.auth.signUp({email:e,password:p,options:{data:{name:salesName}}});
    $('lm').textContent=r.error?r.error.message:'Terdaftar. Tunggu persetujuan Owner/Editor.';return;
   }
   const r=await sb.auth.signInWithPassword({email:e,password:p});
