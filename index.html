@@ -852,7 +852,8 @@ async function loadFuEffectiveness(){
  try{const q=await sb.rpc('m10_get_fu_feedback');if(q.error)throw q.error;fuEffectivenessCache=q.data||[];renderFuEffectiveness()}
  catch(e){box.innerHTML='<h3>📊 Monitoring Efektivitas Follow Up</h3><p class="no">Gagal memuat data: '+esc(e.message||String(e))+'</p>'}
 }
-\nAFTER.fu=()=>loadFeedbackPanel();\nAFTER.efffu=()=>loadFuEffectiveness();
+AFTER.fu=()=>loadFeedbackPanel();
+AFTER.efffu=()=>loadFuEffectiveness();
 loadEmb().then(j=>{D=j;boot()}).catch(e=>{document.getElementById('login').innerHTML='<p style="margin:auto;color:#fca5a5;padding:30px">Browser tidak mendukung pembukaan data terkompres. Gunakan Chrome/Edge/Safari versi terbaru.</p>'});
 </script>
 <script>
