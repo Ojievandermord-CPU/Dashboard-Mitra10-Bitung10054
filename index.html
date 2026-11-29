@@ -177,7 +177,10 @@ const BE={
   ]);
   for(const r of [f,hist,s,a,u,fl,sys])if(r&&r.error)throw r.error;
   S.fu={};(f.data||[]).forEach(r=>S.fu[r.member_no]=r);
-  const fuLogs=(fl.data||[]).map(x=>({...x,fu_at:x.at,month:x.month||(String(x.fu_date||'').slice(0,7).replace('-','')),customer_name:x.customer_name||'',fu_by:x.fu_by||'',fu_email:x.fu_email||'',channel:x.channel||''}));
+  const fuLogs=(fl||[]).map(x=>({...x,fu_at:x.at||x.fu_at,month:String(x.month||String(x.fu_date||x.at||x.fu_at||'').slice(0,7).replace('-','')),customer_name:x.customer_name||'',fu_by:x.fu_by||'',fu_email:x.fu_email||'',channel:x.channel||''}));
+  // Rekonstruksi status FU per member dari event log untuk bulan berjalan (log menjadi sumber yang lebih lengkap).
+  const currentLogs=fuLogs.filter(x=>x.member_no&&String(x.month).replace('-','')===MK).sort((a,b)=>new Date(b.fu_at)-new Date(a.fu_at));
+  currentLogs.forEach(x=>{if(!S.fu[x.member_no])S.fu[x.member_no]=x;});
   const eventMonths=new Set(fuLogs.filter(x=>x.member_no&&x.month).map(x=>x.member_no+'|'+x.month));
   const legacyFU=(hist.data||[]).filter(x=>!eventMonths.has(x.member_no+'|'+String(x.month||String(x.fu_at||'').slice(0,7).replace('-','')))).map(x=>({...x,customer_name:'',channel:'legacy'}));
   S.fuHistory=fuLogs.concat(legacyFU).sort((x,y)=>new Date(y.fu_at||y.at)-new Date(x.fu_at||x.at));
