@@ -510,14 +510,14 @@ function cv(s){s=(s||'').replace(/\s+/g,' ').trim();let m=s.match(/^(\d{2})\/(\d
 function sortTbl(t,c,d){const rs=[...t.rows].slice(1),tb=t.tBodies[0]||t;const k=r=>{const s=r.cells[c]?r.cells[c].innerText:'';return{n:cv(s),s:s.toLowerCase()}};
  rs.sort((a,b)=>{const x=k(a),y=k(b);if(x.n==null&&y.n==null)return x.s.localeCompare(y.s)*d;if(x.n==null)return 1;if(y.n==null)return -1;return(x.n-y.n)*d});rs.forEach(r=>tb.appendChild(r))}
 function saveXlsx(aoa,name){const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Data');XLSX.writeFile(wb,'Mitra10_'+name+'_'+TODAY+'.xlsx')}
-function exportTbl(t){if(!isOw())return deny('Export Excel',1);const aoa=[...t.rows].filter(r=>r.style.display!=='none').map(r=>[...r.cells].map(c=>c.innerText.replace(/\s+/g,' ').trim()));saveXlsx(aoa,S.view+'_'+PERIOD.start+'_sd_'+PERIOD.end);BE.log('EXPORT EXCEL',S.view+' ('+(aoa.length-1)+' baris)');toast('Export Excel berhasil')}
+function exportTbl(t){if(!isEd())return deny('Export Excel',0);const aoa=[...t.rows].filter(r=>r.style.display!=='none').map(r=>[...r.cells].map(c=>c.innerText.replace(/\s+/g,' ').trim()));saveXlsx(aoa,S.view+'_'+PERIOD.start+'_sd_'+PERIOD.end);BE.log('EXPORT EXCEL',S.view+' ('+(aoa.length-1)+' baris)');toast('Export Excel berhasil')}
 function enhanceTables(){document.querySelectorAll('#main .tw,#mb .tw').forEach(w=>{if(w.dataset.enh||w.closest('#utb'))return;const t=w.querySelector('table');if(!t||t.rows.length<4)return;if((S.view==='member'||S.view==='belum')&&w.closest('#main'))return;w.dataset.enh=1;
  const hs=[...t.rows[0].cells].map((c,i)=>[i,c.innerText.trim()]).filter(x=>x[1]),bar=document.createElement('div');bar.className='flt sortbar';
  bar.innerHTML='<input class="tsrch" placeholder="🔍 Cari / ketik nama" style="max-width:190px"><span class="mu">Urutkan:</span><select>'+hs.map(h=>'<option value="'+h[0]+'">'+esc(h[1])+'</option>').join('')+'</select><button class="b x" data-d="-1">⬇ Tertinggi</button><button class="b x" data-d="1">⬆ Terendah</button><button class="b o" data-x="1">📥 Export Excel</button>';
  w.parentNode.insertBefore(bar,w);const sel=bar.querySelector('select');bar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>sortTbl(t,+sel.value,+b.dataset.d));bar.querySelector('[data-x]').onclick=()=>exportTbl(t);bar.querySelector('.tsrch').oninput=e=>{const q=e.target.value.toLowerCase();[...t.rows].slice(1).forEach(r=>{r.style.display=!q||r.innerText.toLowerCase().includes(q)?'':'none'})}})}
 function msort(L){const k=S.sk||'y',d=S.sd||-1,v=m=>k=='y'?m.y:k=='tc'?m.tc:k=='nm'?m.nm.toLowerCase():k=='pn'?(m.pn||'').toLowerCase():k=='cl'?m.cl:(fuOf(m)?new Date(fuOf(m).fu_at).getTime():0);
  return L.sort((a,b)=>{const x=v(a),y=v(b);return(x<y?-1:x>y?1:0)*d})}
-function exportMembers(){if(!isOw())return deny('Export Excel',1);const L=msort(filt());
+function exportMembers(){if(!isEd())return deny('Export Excel',0);const L=msort(filt((BASE_D||D).members));
  saveXlsx([MH.slice(0,8).concat(['Bispro','Status FU','FU oleh'])].concat(L.map(m=>[m.pic,m.pn,m.n,m.nm,m.ph,m.y,'Class '+m.cl,m.tc,m.bp?'Yes':'No',fuOf(m)?'Sudah FU':'Belum FU',fuOf(m)?fuOf(m).fu_by:''])),'Data_Member_'+PERIOD.start+'_sd_'+PERIOD.end);BE.log('EXPORT EXCEL','Data Member '+L.length+' baris');toast('Export Excel berhasil')}
 function dl(){exportMembers()}
 let _al=0,_ac=null,_so=null;
@@ -660,7 +660,7 @@ const MKY=()=>String(D.asof).slice(0,4);
 function modal(h){$('mb').innerHTML=`<div style="text-align:right"><button class="b x" onclick="closeM()">✖ Tutup</button></div>`+h;$('modal').style.display='flex';enhanceTables()}
 function closeM(){$('modal').style.display='none';charts=charts.filter(c=>{if(c.canvas.closest('#mb')){c.destroy();return false}return true})}
 /* ---------- MEMBER ---------- */
-function filt(){const f=S.f,q=f.q.toLowerCase();return D.members.filter(m=>(f.all||(S.view==='belum'?m.tc===1:m.tc>1))&&(!q||m.nm.toLowerCase().includes(q)||m.n.includes(q)||String(m.ph).includes(q))&&(!f.cl||m.cl==f.cl)&&(!f.pic||m.pic==f.pic)&&(!f.pn||(m.pn||'').toLowerCase().includes(f.pn.toLowerCase()))&&(!f.z||m.z==f.z)&&(!f.fu||(f.fu=='y'?fuOf(m):!fuOf(m)))&&(!f.bp||(f.bp=='y'?m.bp:!m.bp))&&(!f.t||(f.t=='1'?m.tc==1:f.t=='o'?m.o.length:true)))}
+function filt(source=D.members){const f=S.f,q=f.q.toLowerCase();return source.filter(m=>(f.all||(S.view==='belum'?m.tc===1:m.tc>1))&&(!q||m.nm.toLowerCase().includes(q)||m.n.includes(q)||String(m.ph).includes(q))&&(!f.cl||m.cl==f.cl)&&(!f.pic||m.pic==f.pic)&&(!f.pn||(m.pn||'').toLowerCase().includes(f.pn.toLowerCase()))&&(!f.z||m.z==f.z)&&(!f.fu||(f.fu=='y'?fuOf(m):!fuOf(m)))&&(!f.bp||(f.bp=='y'?m.bp:!m.bp))&&(!f.t||(f.t=='1'?m.tc==1:f.t=='o'?m.o.length:true)))}
 function flt(){const f=S.f,o=(v,l,c)=>`<option value="${v}" ${c==v?'selected':''}>${l}</option>`;
  return `<div class="flt"><input placeholder="Cari nama / no member / HP" value="${esc(f.q)}" onchange="S.f.q=this.value;S.pg=0;render()">
  <select onchange="S.f.cl=this.value;S.pg=0;render()">${o('','Semua Class',f.cl)+['A','B','C','D'].map(c=>o(c,'Class '+c,f.cl)).join('')}</select>
@@ -675,7 +675,7 @@ function memRows(L){return L.map(m=>{const f=fuOf(m),o=m.o;return [esc(m.pic||'-
  o.length?`<span class="no">Belum terkirim</span><br><small>PDD ${fd(o[0].pdd)}: ${esc(o.map(x=>x.it+' x'+x.q).join('; ').slice(0,120))}</small>`:'<span style="color:var(--gr)">Terkirim / tidak ada OTS</span>',
  f?`👍 <small>${esc(f.fu_by)}<br>${new Date(f.fu_at).toLocaleDateString('id-ID')}</small>`:'<span class="mu">Belum FU</span>']})}
 const MH=['PIC ID','PIC Name','No Member','WhatsApp','Nama Customer','Phone','Sales YTD','Pareto','Frekuensi','Bispro','OTS / PDD & Item','Status FU'];
-V.member=()=>{const L=msort(filt()),P=50,pages=Math.ceil(L.length/P);return `<h2>Data Member <small class="mu">(${L.length.toLocaleString('id-ID')} member)</small></h2>${flt()}${tbl(MH,memRows(L.slice(S.pg*P,S.pg*P+P)),'620px')}
+V.member=()=>{const L=msort(filt((BASE_D||D).members)),P=50,pages=Math.ceil(L.length/P);return `<h2>Data Member <small class="mu">(${L.length.toLocaleString('id-ID')} member)</small></h2>${flt()}${tbl(MH,memRows(L.slice(S.pg*P,S.pg*P+P)),'620px')}
  <div class="flt" style="margin-top:10px"><button class="b x" onclick="S.pg=Math.max(0,S.pg-1);render()">◀</button> Hal ${S.pg+1}/${pages||1} <button class="b x" onclick="S.pg=Math.min(${pages-1},S.pg+1);render()">▶</button></div>`};
 
 /* ---------- DETAIL MEMBER ---------- */
