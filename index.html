@@ -507,7 +507,7 @@ function go(v,f){const d={q:'',cl:'',fu:'',bp:'',pic:'',pn:'',z:'',t:'',all:fals
 function render(soft){charts.forEach(c=>c.destroy());charts=[];if(!S.user)return;if(BASE_D){D=makePeriodData();prep();}
  $('nav').innerHTML=NAV.filter(n=>(n[0]!='mon'&&n[0]!='capacity')||isOw()).map(n=>`<button class="${S.view==n[0]?'on':''}" onclick="go('${n[0]}')">${n[1]}<span>${n[2]}</span></button>`).join('');
  const up=S.up;$('upd').innerHTML=`Data transaksi s/d <b>${fd(D.asof)}</b><br>Upload terakhir: <b>${up?new Date(up.at).toLocaleString('id-ID')+' oleh '+esc(up.by):'data awal (Excel)'}</b>`;
- $('main').innerHTML=dateBar()+msgBar()+reminderBar()+promoBar()+V[S.view]();if(!soft||true)setTimeout(()=>{if(S.view=='set')filtU();if(S.view=='capacity'&&isOw())loadOwnerCapacity()countUp();enhanceTables();(AFTER[S.view]||(()=>0))()},30)}
+ $('main').innerHTML=dateBar()+msgBar()+reminderBar()+promoBar()+V[S.view]();if(!soft||true)setTimeout(()=>{if(S.view=='set')filtU();if(S.view=='capacity'&&isOw())loadOwnerCapacity();countUp();enhanceTables();(AFTER[S.view]||(()=>0))()},30)}
 const AFTER={};const V={};
 V.capacity=()=>'<h2>🧮 Monitoring Kapasitas (Owner)</h2><div class="card" id="ownerCapacityPanel"><h3>Memuat kapasitas Supabase…</h3></div>';
 V.mon=()=>'<h2>🚨 Monitoring Aktivitas Terlarang</h2><div class="card" id="mon">'+monHtml()+'</div><div class="card" style="margin-top:14px"><h3>Log aktivitas terbaru</h3>'+tbl(['Waktu','User','Aksi','Detail'],(S.act||[]).map(a=>[new Date(a.at).toLocaleString('id-ID'),esc(a.email),/PERCOBAAN/.test(a.action)?'<span class="no">❌ '+esc(a.action)+'</span>':esc(a.action),esc(a.detail)]),'380px')+'</div>';
