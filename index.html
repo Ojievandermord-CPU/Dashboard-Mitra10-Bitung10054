@@ -121,7 +121,7 @@ input,select,textarea{border-color:#d3e0ef!important;color:#1c3652!important;bor
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.12-20261129';
+const APP_BUILD='v9.13-20261129';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -324,6 +324,7 @@ async function doLogin(reg){
   const r=await sb.auth.signInWithPassword({email:e,password:p});
   if(r.error){const em=r.error.message||'';if(r.error.code==='invalid_credentials'||/invalid login credentials/i.test(em)){const locked=recordLoginFailure();$('lm').textContent=locked?'Tiga kali salah login. Login dikunci selama 30 detik.':'Email/password salah. Percobaan gagal '+(getLoginGuard().count||0)+'/3.'}else{$('lm').textContent=/fetch|network/i.test(em)?'Tidak bisa terhubung ke server Supabase. Buka lewat link GitHub Pages/Netlify (bukan di claude.ai atau file lokal) dan cek internet.':/not confirmed/i.test(em)?'Email belum dikonfirmasi: matikan Confirm email di Supabase atau klik link di email.':em}return}
   resetLoginGuard();
+  try{localStorage.removeItem('m10_force_login')}catch(e){}
   $('loginBtn').innerHTML='<span class="login-spinner" aria-hidden="true"></span>Login berhasil, memuat dashboard…';
   await boot();
  }catch(x){console.error('Login error:',x);const m=$('lm');if(m)m.textContent='Login gagal diproses. Periksa koneksi internet lalu coba kembali.';}
@@ -347,7 +348,7 @@ async function ensureLatestBuild(){
  }catch(e){console.warn('Pemeriksaan versi terbaru gagal sementara:',e)}
  return false;
 }
-async function boot(){if(await ensureLatestBuild())return;if(MODE=='cl'){const me=await CLU.me();return enter({email:me.email||me.id||'-',name:me.name||'Pengguna',role:me.isOwner?'owner':me.canEdit?'editor':'member'})}if(demo)return showLogin();const code=new URLSearchParams(location.search).get('code');if(code){const ex=await sb.auth.exchangeCodeForSession(code);if(ex.error){REC=false;try{history.replaceState(null,'',location.pathname)}catch(e){}return showLogin('Link reset tidak valid atau kedaluwarsa. Silakan minta Owner mengirim link baru.')}REC=true;return showReset()}if(REC){const ss=await sb.auth.getSession();if(ss.data.session)return showReset();return showLogin('Sesi reset tidak ditemukan. Minta Owner mengirim link reset baru.')}const {data}=await sb.auth.getSession();if(!data.session)return showLogin();S.uid=data.session.user.id;
+async function boot(){if(await ensureLatestBuild())return;if(MODE=='cl'){const me=await CLU.me();return enter({email:me.email||me.id||'-',name:me.name||'Pengguna',role:me.isOwner?'owner':me.canEdit?'editor':'member'})}if(demo)return showLogin();const code=new URLSearchParams(location.search).get('code');if(code){const ex=await sb.auth.exchangeCodeForSession(code);if(ex.error){REC=false;try{history.replaceState(null,'',location.pathname)}catch(e){}return showLogin('Link reset tidak valid atau kedaluwarsa. Silakan minta Owner mengirim link baru.')}REC=true;return showReset()}if(REC){const ss=await sb.auth.getSession();if(ss.data.session)return showReset();return showLogin('Sesi reset tidak ditemukan. Minta Owner mengirim link reset baru.')}try{if(localStorage.getItem('m10_force_login')==='1')return showLogin('Anda sudah keluar. Silakan login kembali.')}catch(e){}const {data}=await sb.auth.getSession();if(!data.session)return showLogin();S.uid=data.session.user.id;
  const pr=await sb.from('m10_profiles').select('*').eq('id',data.session.user.id).single();const p=pr.data;
  if(!p||p.status!='approved'){await sb.auth.signOut();return showLogin(p&&p.status=='blocked'?'Akun diblokir.':'Akun belum disetujui Owner/Editor.')}
  enter({email:p.email,name:p.name||p.email,role:p.role})}  /* sesi tersimpan => Owner & user disetujui langsung masuk tanpa login ulang */
@@ -405,16 +406,14 @@ function startBuildGuard(){
 async function logout(){
  const btn=[...document.querySelectorAll('button')].find(b=>b.getAttribute('onclick')==='logout()');
  if(btn){btn.disabled=true;btn.textContent='Keluar…'}
+ // Simpan penanda lokal agar aplikasi PWA tidak otomatis masuk lagi saat dibuka dari ikon layar utama.
+ try{localStorage.setItem('m10_force_login','1')}catch(e){}
  try{
   if(!demo&&MODE==='sb'&&sb?.auth){
    const out=await sb.auth.signOut({scope:'local'});
-   if(out?.error)throw out.error;
-  }
- }catch(e){
-  console.warn('Logout Supabase:',e);
-  try{if(!demo&&MODE==='sb'&&sb?.auth)await sb.auth.signOut()}catch(_){}
-  try{localStorage.removeItem('sb-hvdhzqirqmuhwzuikezw-auth-token')}catch(_){}
- }
+   if(out?.error)console.warn('Logout Supabase:',out.error);
+  }else if(MODE==='cl'&&CLU?.signOut){await CLU.signOut()}
+ }catch(e){console.warn('Logout:',e)}
  if(idleTimer){clearTimeout(idleTimer);idleTimer=null}
  if(buildCheckTimer){clearInterval(buildCheckTimer);buildCheckTimer=null}
  if(typeof charts!=='undefined'){charts.forEach(ch=>{try{ch.destroy()}catch(_){}});charts=[]}
