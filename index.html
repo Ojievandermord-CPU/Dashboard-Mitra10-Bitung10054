@@ -342,19 +342,21 @@ function buildData(SR,MR,BR,OR){
  const ymdOf=v=>{if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}if(v instanceof Date)return v.getFullYear()*10000+(v.getMonth()+1)*100+v.getDate();const m=String(v||'').match(/(\d{4})-(\d\d)-(\d\d)/);return m?+m[1]*10000+ +m[2]*100+ +m[3]:0};
  const ns=v=>{if(v==null||v===''||v===0||v==='0')return'';return typeof v==='number'?String(Math.round(v)):String(v).trim()};
  const rows=[];const sp={};let store=0;
- for(const r of SR){if(typeof r[0]!=='number'||r[0]<40000)continue;const ymd=ymdOf(r[0]);const spid=r[20]==null?'':String(r[20]);
+ for(const r of SR){if(typeof r[0]!=='number'||r[0]<40000)continue;const ymd=ymdOf(r[0]),spid=r[20]==null?'':String(r[20]);
   const o={ymd,mo:Math.floor(ymd/100)%100-1,mem:ns(r[3]),rcpt:String(r[5]),iname:String(r[7]),qty:+r[8]||0,exc:+r[10]||0,cat:r[11],src:r[17],spid};
   if(spid&&r[21]&&!sp[spid])sp[spid]=String(r[21]).trim();rows.push(o);store+=o.exc}
- const mmap={};for(let i=6;i<MR.length;i++){const r=MR[i];const n=ns(r[0]);if(!n||n==='0'||n==='Member No')continue;mmap[n]=[String(r[1]||'').trim(),r[2]==null?'':String(r[2])]}
+ const mmap={};for(let i=6;i<MR.length;i++){const r=MR[i],n=ns(r[0]);if(!n||n==='0'||n==='Member No')continue;mmap[n]=[String(r[1]||'').trim(),r[2]==null?'':String(r[2])]}
  const bpm={};for(let i=1;i<BR.length;i++){const r=BR[i];if(!r[2])continue;bpm[ns(r[2])]={tier:r[5],com:+r[6]||0,val:+r[7]||0,wa:String(r[1]||''),nm:String(r[0]||'').trim()}}
  const byM={};let dmTot=0;for(const o of rows){if(!o.mem)continue;(byM[o.mem]=byM[o.mem]||[]).push(o);dmTot+=o.exc}
- const tots=Object.entries(byM).map(([n,g])=>[n,g.reduce((a,x)=>a+x.exc,0)]).sort((a,b)=>b[1]-a[1]);const cum={};let c=0;tots.forEach(([n,v])=>{c+=v;cum[n]=c/dmTot});
+ const tots=Object.entries(byM).map(([n,g])=>[n,g.reduce((a,x)=>a+x.exc,0)]).sort((a,b)=>b[1]-a[1]);const cum={};let c=0;tots.forEach(([n,v])=>{c+=v;cum[n]=dmTot?c/dmTot:0});
  const mems=[];
  for(const [no,g] of Object.entries(byM)){const rc={},m=Array(12).fill(0),c13=Array(13).fill(0),it={},ps={};
   for(const o of g){const r=rc[o.rcpt]=rc[o.rcpt]||{ymd:o.ymd,v:0,mo:o.mo};r.v+=o.exc;m[o.mo]+=o.exc;const ci=CATS.indexOf(o.cat);if(ci>=0)c13[ci]+=o.exc;
-   const t=it[o.iname]=it[o.iname]||{q:0,v:0,l:0};t.q+=o.qty;t.v+=o.exc;t.l=Math.max(t.l,o.ymd);ps[o.spid]=(ps[o.spid]||0)+o.exc}
+   const t=it[o.iname]=it[o.iname]||{q:0,v:0,l:0};t.q+=o.qty;t.v+=o.exc;t.l=Math.max(t.l,o.ymd);
+   if(o.spid){const p=ps[o.spid]=ps[o.spid]||{invoices:new Set(),value:0};p.invoices.add(o.rcpt);p.value+=o.exc}}
   const rcs=Object.values(rc),v=Array(12).fill(0);rcs.forEach(r=>v[r.mo]++);
-  const pic=Object.entries(ps).sort((a,b)=>b[1]-a[1])[0][0],y=g.reduce((a,x)=>a+x.exc,0);let cl=cum[no]<=.8?'A':cum[no]<=.95?'B':'C';if(rcs.length==1&&cl!='A')cl='D';
+  const pic=Object.entries(ps).sort((a,b)=>b[1].invoices.size-a[1].invoices.size||b[1].value-a[1].value||a[0].localeCompare(b[0]))[0]?.[0]||'',y=g.reduce((a,x)=>a+x.exc,0);
+  let cl=cum[no]<=.8?'A':cum[no]<=.95?'B':'C';if(rcs.length==1&&cl!='A')cl='D';
   const mm=mmap[no]||[null,''],b=bpm[no];let nm=mm[0]||(b&&b.nm)||'Member '+no.slice(-6),phn=mm[1]||(b?b.wa:'');
   mems.push({n:no,nm,ph:phn,pic,y:Math.round(y),tc:rcs.length,m:m.map(Math.round),v,c:c13.map(Math.round),cl,z:ZONE[CATS[c13.indexOf(Math.max(...c13))]],bp:b?{tier:b.tier,com:b.com,val:b.val}:0,
    it:Object.entries(it).sort((a,b)=>b[1].v-a[1].v).slice(0,6).map(([k,r])=>[k.slice(0,60),Math.round(r.q),Math.round(r.v),r.l]),tx:rcs.sort((a,b)=>a.ymd-b.ymd).map(r=>[r.ymd,Math.round(r.v)])})}
@@ -365,12 +367,11 @@ function buildData(SR,MR,BR,OR){
    r[k]={v:Math.round(g.reduce((a,o)=>a+o.exc,0)),r:rs.size,m:m.map(Math.round),top:Object.entries(cu).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([a,b])=>[(mmap[a]&&mmap[a][0])||a.slice(-6)||'Non member',Math.round(b)])}}
   src[s]={tot:Math.round(x.reduce((a,o)=>a+o.exc,0)),sp:r}}
  const rc2m={};rows.forEach(o=>{if(!(o.rcpt in rc2m))rc2m[o.rcpt]=o.mem});
- let hi=OR.findIndex(r=>String(r[0]||'').trim().startsWith('Store No'));const H={};OR[hi].forEach((h,i)=>{if(h!=null)H[String(h).trim()]=i});const ots=[];
+ let hi=OR.findIndex(r=>String(r[0]||'').trim().startsWith('Store No'));const H={};if(hi>=0)OR[hi].forEach((h,i)=>{if(h!=null)H[String(h).trim()]=i});const ots=[];
  for(let i=hi+1;i<OR.length;i++){const r=OR[i];if(!r[H['NP No']])continue;const q=+r[H['Outstanding Quantity']];if(!(q>0))continue;const pd=ymdOf(r[H['Promised Delievery Date']]);
   ots.push([r[H['NP No']],String(ymdOf(r[H['Order Date']])),r[H['Sales person Code']],r[H['Type']],r[H['Status']],String(r[H['Customer Name']]||'').trim(),rc2m[String(r[H['Receipt No']])]||'',String(r[H['Description']]||'').trim(),Math.round(q),Math.round(+r[H['Total Value Amount']]||0),pd?String(pd):''])}
  const ymds=Object.keys(dl).map(Number);
- return{asof:Math.max(...ymds),cats:CATS,zone:ZONE,sp,store:Math.round(store),mon:mon.map(Math.round),daily:Object.entries(dl).map(([k,v])=>[+k,Math.round(v)]).sort((a,b)=>a[0]-b[0]),src,spt:{},members:mems,new:nw,ots}}
-
+ return{asof:ymds.length?Math.max(...ymds):0,cats:CATS,zone:ZONE,sp,store:Math.round(store),mon:mon.map(Math.round),daily:Object.entries(dl).map(([k,v])=>[+k,Math.round(v)]).sort((a,b)=>a[0]-b[0]),src,spt:{},members:mems,new:nw,ots}}
 /* ---------- olah data ---------- */
 let MM={},OTSM={},PICS={};
 function prep(){MM={};OTSM={};D.members.forEach(m=>{MM[m.n]=m;m.pn=D.sp[m.pic]||m.pic||'-';m.o=[]});
