@@ -263,10 +263,9 @@ async function doLogin(reg){
  finally{if($('login')&&$('login').style.display!=='none')setLoginLoading(false);}
 }
 async function ensureLatestBuild(){
- // Periksa HTML yang sedang dipublikasikan sebelum memulihkan sesi/login.
- // Query unik + no-store membantu menghindari HTML versi lama dari cache.
+ // Pemeriksaan versi di-cache selama 10 menit per tab untuk menghindari fetch HTML penuh setiap startup.
  if(REC||new URLSearchParams(location.search).has('code'))return false;
- try{
+ try{const cached=sessionStorage.getItem('m10_build_check');if(cached&&Date.now()-Number(cached)<600000)return false;
   const response=await fetch(location.pathname+'?__latest='+Date.now(),{cache:'no-store',credentials:'same-origin'});
   if(!response.ok)return false;
   const html=await response.text();
@@ -276,7 +275,7 @@ async function ensureLatestBuild(){
    next.searchParams.set('__refresh',found[1]);
    location.replace(next.toString());
    return true;
-  }
+  }sessionStorage.setItem('m10_build_check',String(Date.now()));
  }catch(e){console.warn('Pemeriksaan versi terbaru gagal sementara:',e)}
  return false;
 }
@@ -287,7 +286,7 @@ async function boot(){if(await ensureLatestBuild())return;if(MODE=='cl'){const m
 async function unlockEmb(){console.warn('Dataset utama tidak ditemukan di Supabase. Dashboard tidak menggunakan salinan data lokal.');return false}
 function showMaintenance(){$('app').style.display='none';$('login').style.display='flex';$('login').innerHTML=`<div class="card" style="max-width:430px;padding:28px">${brand(70)}<h2 style="margin-top:18px;color:#fbbf24">🔒 Sistem Terkunci</h2><p style="font-size:16px;font-weight:700">Sistem sedang dalam pemeliharaan oleh Owner.</p><p class="mu">Silakan kembali beberapa saat lagi. Akses dashboard sementara dinonaktifkan.</p><small class="mu">presented by : Sahroji</small></div>`}
 async function toggleMaintenance(){if(!isOw())return deny('Kunci sistem',1);const active=!(S.maintenance&&S.maintenance.active);if(!confirm(active?'Kunci dashboard untuk semua user selain Owner?':'Buka kembali akses dashboard untuk semua user?'))return;try{const r=await sb.rpc('m10_set_maintenance',{p_active:active,p_message:active?'Sistem sedang dalam pemeliharaan oleh Owner.':null});if(r.error)throw r.error;await BE.load();toast(active?'Dashboard dikunci untuk semua user.':'Dashboard dibuka kembali.');render(true)}catch(e){toast('Gagal mengubah status kunci: '+(e.message||e),'bad')}}
-async function enter(u){if(u.role==='owner')u.name='Sahroji';S.user=u;await BE.load();const prev=(S.act||[]).filter(a=>a.email===u.email&&String(a.action||'').toUpperCase()==='LOGIN').sort((a,b)=>new Date(b.at)-new Date(a.at))[0];S.loginGap=prev?Math.max(0,Date.now()-new Date(prev.at).getTime()):0;if(S.maintenance&&S.maintenance.active&&!isOw()){S.user=null;return showMaintenance()}let j=null;if(MODE==='sb'){j=await BE.loadData();if(j)D=j;else if(D.empty)await unlockEmb()}else{j=await BE.loadData();if(j)D=j}prep();BASE_D=D?JSON.parse(JSON.stringify(D)):null;initPeriod();BE.sub();$('login').style.display='none';$('app').style.display='block';
+async function enter(u){if(u.role==='owner')u.name='Sahroji';S.user=u;const prev=(S.act||[]).filter(a=>a.email===u.email&&String(a.action||'').toUpperCase()==='LOGIN').sort((a,b)=>new Date(b.at)-new Date(a.at))[0];S.loginGap=prev?Math.max(0,Date.now()-new Date(prev.at).getTime()):0;if(S.maintenance&&S.maintenance.active&&!isOw()){S.user=null;return showMaintenance()}let j=null;if(MODE==='sb'){j=await BE.loadData();if(j)D=j;else if(D.empty)await unlockEmb()}else{j=await BE.loadData();if(j)D=j}prep();BASE_D=D?JSON.parse(JSON.stringify(D)):null;initPeriod();BE.sub();$('login').style.display='none';$('app').style.display='block';
  $('app').innerHTML=`<header>${brand(40)}<div style="font-weight:700;font-size:16px"><span class="live"></span>Welcome, ${esc(u.name)} - ${u.role==='owner'?'Owner':u.role==='editor'?'Editor':'Member'} <small class="mu" style="font-weight:400">v9.0</small></div><div class="upd" id="upd"></div>
  <div class="mu" style="font-size:12px">${u.role[0].toUpperCase()+u.role.slice(1)} ${isOw()?`<button class="b ${S.maintenance&&S.maintenance.active?'g':'r'}" onclick="toggleMaintenance()">${S.maintenance&&S.maintenance.active?'🔓 Buka Sistem':'🔒 Kunci Sistem'}</button>`:''} ${MODE=='cl'?'':'<button class="b x" onclick="logout()">Keluar</button>'}</div></header>
  <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>`;const ns=$('netStatus');if(ns){ns.classList.add('net-in-app');$('app').insertBefore(ns,$('app').firstChild);}BE.log('LOGIN');guardInit();startPresence();startIdleGuard();startBuildGuard();render()}
@@ -335,7 +334,7 @@ function startBuildGuard(){
  if(buildCheckTimer)clearInterval(buildCheckTimer);
  buildCheckTimer=setInterval(checkApplicationBuild,3*60*1000);
 }
-async function logout(){if(!demo)await sb.auth.signOut();location.reload()}
+async function logout(){if(!S.user)return;const user=S.user;S.user=null;S.uid=null;if(idleTimer){clearTimeout(idleTimer);idleTimer=null}if(buildCheckTimer){clearInterval(buildCheckTimer);buildCheckTimer=null}charts.forEach(c=>{try{c.destroy()}catch(e){}});charts=[];try{if(!demo&&MODE==='sb')await sb.auth.signOut()}catch(e){console.warn('Logout Supabase:',e)}showLogin('Anda telah keluar dari dashboard.');}
 /* ---------- pengolah Excel -> data (port dari build_data.py) ---------- */
 function buildData(SR,MR,BR,OR){
  const ZONE={'FLOORING AND WALL':1,'BATHROOM':2,'PLUMBING':2,'BUILDING MATERIAL':3,'DOORS AND WINDOWS':3,'HARDWARE':3,'TOOLS':3,'HOUSEWARE & HOBBIES':3,'MISCELLANEOUS':3,'APPLIANCES':4,'KITCHEN':4,'ELECTRICAL AND LIGHTING':4,'PAINT AND SUNDRIES':4},CATS=Object.keys(ZONE);
