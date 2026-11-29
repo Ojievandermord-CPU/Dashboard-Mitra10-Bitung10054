@@ -263,9 +263,10 @@ async function doLogin(reg){
  finally{if($('login')&&$('login').style.display!=='none')setLoginLoading(false);}
 }
 async function ensureLatestBuild(){
- // Pemeriksaan versi di-cache selama 10 menit per tab untuk menghindari fetch HTML penuh setiap startup.
+ // Periksa HTML yang sedang dipublikasikan sebelum memulihkan sesi/login.
+ // Query unik + no-store membantu menghindari HTML versi lama dari cache.
  if(REC||new URLSearchParams(location.search).has('code'))return false;
- try{const cached=sessionStorage.getItem('m10_build_check');if(cached&&Date.now()-Number(cached)<600000)return false;
+ try{
   const response=await fetch(location.pathname+'?__latest='+Date.now(),{cache:'no-store',credentials:'same-origin'});
   if(!response.ok)return false;
   const html=await response.text();
@@ -275,7 +276,7 @@ async function ensureLatestBuild(){
    next.searchParams.set('__refresh',found[1]);
    location.replace(next.toString());
    return true;
-  }sessionStorage.setItem('m10_build_check',String(Date.now()));
+  }
  }catch(e){console.warn('Pemeriksaan versi terbaru gagal sementara:',e)}
  return false;
 }
@@ -286,7 +287,7 @@ async function boot(){if(await ensureLatestBuild())return;if(MODE=='cl'){const m
 async function unlockEmb(){console.warn('Dataset utama tidak ditemukan di Supabase. Dashboard tidak menggunakan salinan data lokal.');return false}
 function showMaintenance(){$('app').style.display='none';$('login').style.display='flex';$('login').innerHTML=`<div class="card" style="max-width:430px;padding:28px">${brand(70)}<h2 style="margin-top:18px;color:#fbbf24">🔒 Sistem Terkunci</h2><p style="font-size:16px;font-weight:700">Sistem sedang dalam pemeliharaan oleh Owner.</p><p class="mu">Silakan kembali beberapa saat lagi. Akses dashboard sementara dinonaktifkan.</p><small class="mu">presented by : Sahroji</small></div>`}
 async function toggleMaintenance(){if(!isOw())return deny('Kunci sistem',1);const active=!(S.maintenance&&S.maintenance.active);if(!confirm(active?'Kunci dashboard untuk semua user selain Owner?':'Buka kembali akses dashboard untuk semua user?'))return;try{const r=await sb.rpc('m10_set_maintenance',{p_active:active,p_message:active?'Sistem sedang dalam pemeliharaan oleh Owner.':null});if(r.error)throw r.error;await BE.load();toast(active?'Dashboard dikunci untuk semua user.':'Dashboard dibuka kembali.');render(true)}catch(e){toast('Gagal mengubah status kunci: '+(e.message||e),'bad')}}
-async function enter(u){if(u.role==='owner')u.name='Sahroji';S.user=u;const prev=(S.act||[]).filter(a=>a.email===u.email&&String(a.action||'').toUpperCase()==='LOGIN').sort((a,b)=>new Date(b.at)-new Date(a.at))[0];S.loginGap=prev?Math.max(0,Date.now()-new Date(prev.at).getTime()):0;if(S.maintenance&&S.maintenance.active&&!isOw()){S.user=null;return showMaintenance()}let j=null;if(MODE==='sb'){j=await BE.loadData();if(j)D=j;else if(D.empty)await unlockEmb()}else{j=await BE.loadData();if(j)D=j}prep();BASE_D=D?JSON.parse(JSON.stringify(D)):null;initPeriod();BE.sub();$('login').style.display='none';$('app').style.display='block';
+async function enter(u){if(u.role==='owner')u.name='Sahroji';S.user=u;await BE.load();const prev=(S.act||[]).filter(a=>a.email===u.email&&String(a.action||'').toUpperCase()==='LOGIN').sort((a,b)=>new Date(b.at)-new Date(a.at))[0];S.loginGap=prev?Math.max(0,Date.now()-new Date(prev.at).getTime()):0;if(S.maintenance&&S.maintenance.active&&!isOw()){S.user=null;return showMaintenance()}let j=null;if(MODE==='sb'){j=await BE.loadData();if(j)D=j;else if(D.empty)await unlockEmb()}else{j=await BE.loadData();if(j)D=j}prep();BASE_D=D?JSON.parse(JSON.stringify(D)):null;initPeriod();BE.sub();$('login').style.display='none';$('app').style.display='block';
  $('app').innerHTML=`<header>${brand(40)}<div style="font-weight:700;font-size:16px"><span class="live"></span>Welcome, ${esc(u.name)} - ${u.role==='owner'?'Owner':u.role==='editor'?'Editor':'Member'} <small class="mu" style="font-weight:400">v9.0</small></div><div class="upd" id="upd"></div>
  <div class="mu" style="font-size:12px">${u.role[0].toUpperCase()+u.role.slice(1)} ${isOw()?`<button class="b ${S.maintenance&&S.maintenance.active?'g':'r'}" onclick="toggleMaintenance()">${S.maintenance&&S.maintenance.active?'🔓 Buka Sistem':'🔒 Kunci Sistem'}</button>`:''} ${MODE=='cl'?'':'<button class="b x" onclick="logout()">Keluar</button>'}</div></header>
  <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>`;const ns=$('netStatus');if(ns){ns.classList.add('net-in-app');$('app').insertBefore(ns,$('app').firstChild);}BE.log('LOGIN');guardInit();startPresence();startIdleGuard();startBuildGuard();render()}
@@ -334,7 +335,7 @@ function startBuildGuard(){
  if(buildCheckTimer)clearInterval(buildCheckTimer);
  buildCheckTimer=setInterval(checkApplicationBuild,3*60*1000);
 }
-async function logout(){if(!S.user)return;const user=S.user;S.user=null;S.uid=null;if(idleTimer){clearTimeout(idleTimer);idleTimer=null}if(buildCheckTimer){clearInterval(buildCheckTimer);buildCheckTimer=null}charts.forEach(c=>{try{c.destroy()}catch(e){}});charts=[];try{if(!demo&&MODE==='sb')await sb.auth.signOut()}catch(e){console.warn('Logout Supabase:',e)}showLogin('Anda telah keluar dari dashboard.');}
+async function logout(){if(!demo)await sb.auth.signOut();location.reload()}
 /* ---------- pengolah Excel -> data (port dari build_data.py) ---------- */
 function buildData(SR,MR,BR,OR){
  const ZONE={'FLOORING AND WALL':1,'BATHROOM':2,'PLUMBING':2,'BUILDING MATERIAL':3,'DOORS AND WINDOWS':3,'HARDWARE':3,'TOOLS':3,'HOUSEWARE & HOBBIES':3,'MISCELLANEOUS':3,'APPLIANCES':4,'KITCHEN':4,'ELECTRICAL AND LIGHTING':4,'PAINT AND SUNDRIES':4},CATS=Object.keys(ZONE);
@@ -453,11 +454,11 @@ async function loadOwnerCapacity(){
    '<a class="b x" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/hvdhzqirqmuhwzuikezw/usage">Buka detail Usage Supabase ↗</a>';
  }catch(e){box.innerHTML='<h3>🧮 Kapasitas Supabase</h3><p class="no">Gagal memuat kapasitas: '+esc(e.message||String(e))+'</p><small class="mu">Pastikan login sebagai Owner dan koneksi internet aktif.</small>'}
 }
-V.capacity=()=>isOw()?'<h2>🧮 Monitoring Kapasitas Supabase</h2><div id="ownerCapacityPanel" class="card" style="margin:12px 0;border-color:#3b82f6"><h3>🧮 Kapasitas Supabase</h3><p class="mu">Memuat kapasitas database aktual…</p></div>':'<h2>Akses ditolak</h2><p class="no">Menu ini khusus Owner.</p>';\nfunction monHtml(){const us=S.users||[],ap=us.filter(u=>u.status==='approved'&&u.role!=='owner').length,pe=us.filter(u=>u.status==='pending').length,bl=us.filter(u=>u.status==='blocked').length,on=S.online||[];
+function monHtml(){const us=S.users||[],ap=us.filter(u=>u.status==='approved'&&u.role!=='owner').length,pe=us.filter(u=>u.status==='pending').length,bl=us.filter(u=>u.status==='blocked').length,on=S.online||[];
  // Kapasitas database dimuat terpisah melalui RPC khusus Owner.
  const g={};(S.act||[]).filter(a=>/PERCOBAAN/.test(a.action)).forEach(a=>{const x=g[a.email]=g[a.email]||{n:a.name||a.email,e:a.email,c:0,l:a.at,t:{}};x.c++;x.t[a.detail||'-']=(x.t[a.detail||'-']||0)+1;if(a.at>x.l)x.l=a.at});const rows=Object.values(g).sort((a,b)=>b.c-a.c);
  const kp=(l,v,c,s)=>'<div class="card"><small>'+l+'</small><div style="font-size:24px;font-weight:700;color:'+c+'">'+v+'</div><small>'+s+'</small></div>';
- return '<h3>📊 Monitoring Sales (Owner)</h3><div class="grid">'+kp('Sales disetujui',ap,'var(--tx)','akun aktif terdaftar')+kp('Sedang aktif sekarang',on.length,'var(--gr)',on.map(o=>esc(o.name)).join(', ')||'-')+kp('Menunggu / Diblokir',pe+' / '+bl,'var(--yl)','')+kp('Pelaku percobaan',rows.length,'var(--rd)','orang')+'</div><h3 style="margin-top:12px">🚨 Sales dengan indikasi mengambil data</h3>'+tbl(['Nama','Email','Total percobaan','Rincian percobaan','Terakhir'],rows.map(r=>[esc(r.n),esc(r.e),r.c,Object.entries(r.t).map(([k,v])=>esc(k)+' ×'+v).join('<br>'),new Date(r.l).toLocaleString('id-ID')]),'260px')}
+ return '<h3>📊 Monitoring Sales (Owner)</h3><div id="ownerCapacityPanel" class="card" style="margin:12px 0;border-color:#3b82f6"><h3>🧮 Kapasitas Supabase</h3><p class="mu">Memuat kapasitas database aktual…</p></div><div class="grid">'+kp('Sales disetujui',ap,'var(--tx)','akun aktif terdaftar')+kp('Sedang aktif sekarang',on.length,'var(--gr)',on.map(o=>esc(o.name)).join(', ')||'-')+kp('Menunggu / Diblokir',pe+' / '+bl,'var(--yl)','')+kp('Pelaku percobaan',rows.length,'var(--rd)','orang')+'</div><h3 style="margin-top:12px">🚨 Sales dengan indikasi mengambil data</h3>'+tbl(['Nama','Email','Total percobaan','Rincian percobaan','Terakhir'],rows.map(r=>[esc(r.n),esc(r.e),r.c,Object.entries(r.t).map(([k,v])=>esc(k)+' ×'+v).join('<br>'),new Date(r.l).toLocaleString('id-ID')]),'260px')}
 async function resetFU(n){if(!isOw())return deny('Reset follow up',1);if(!confirm(n?'Reset status FU customer ini menjadi Belum FU?':'Reset SEMUA status FU bulan ini menjadi Belum FU?'))return;
  if(MODE==='sb'){let q=sb.from('m10_followups').delete().eq('month',MK);if(n)q=q.eq('member_no',n);const r=await q;if(r.error)return toast('Gagal reset: '+r.error.message,'bad')}else if(MODE==='demo'){const f=LS.g('fu_'+MK,{});if(n)delete f[n];else Object.keys(f).forEach(k=>delete f[k]);LS.s('fu_'+MK,f)}
  if(n)delete S.fu[n];else S.fu={};BE.log('RESET FU',n||'SEMUA');toast('Status FU direset');render(true)}
@@ -500,12 +501,12 @@ async function delUser(id){if(!isOw())return deny('Hapus akun',1);const u=(S.use
  if(MODE!=='sb')return toast('Hapus akun butuh Supabase','bad');_busy=true;
  try{const r=await sb.rpc('m10_delete_user',{uid:id});if(r.error)return toast('Gagal menghapus: '+r.error.message,'bad');S.users=S.users.filter(x=>x.id!=id);BE.log('HAPUS AKUN',u.email);toast('Akun dihapus permanen: '+u.email);render(true)}finally{_busy=false}}
 /* ---------- navigasi ---------- */
-const NAV=[['home','🏠','Ringkasan'],['member','👥','Data Member'],['sales','🧑‍💼','Kontrol Sales'],['after','📞','Kontrol After Sales'],['belum','🆕','Member Belum / 1x Transaksi'],['bispro','💎','Customer Bispro'],['pdd','🚚','PDD Pengiriman'],['proj','📈','Sales Project & WA'],['fu','✅','Follow Up'],['mon','🚨','Monitoring'],['capacity','🧮','Monitoring Kapasitas'],['set','⚙️','Pengaturan / Owner']];
+const NAV=[['home','🏠','Ringkasan'],['member','👥','Data Member'],['sales','🧑‍💼','Kontrol Sales'],['after','📞','Kontrol After Sales'],['belum','🆕','Member Belum / 1x Transaksi'],['bispro','💎','Customer Bispro'],['pdd','🚚','PDD Pengiriman'],['proj','📈','Sales Project & WA'],['fu','✅','Follow Up'],['mon','🚨','Monitoring'],['set','⚙️','Pengaturan / Owner']];
 function go(v,f){const d={q:'',cl:'',fu:'',bp:'',pic:'',pn:'',z:'',t:'',all:false};if(v!==S.view&&!f)Object.assign(S.f,d);S.view=v;S.pg=0;if(f)Object.assign(S.f,d,v==='member'&&Object.keys(f).length?Object.assign({all:true},f):f);render()}
 function render(soft){charts.forEach(c=>c.destroy());charts=[];if(!S.user)return;if(BASE_D){D=makePeriodData();prep();}
- $('nav').innerHTML=NAV.filter(n=>(n[0]!='mon'&&n[0]!='capacity')||isOw()).map(n=>`<button class="${S.view==n[0]?'on':''}" onclick="go('${n[0]}')">${n[1]}<span>${n[2]}</span></button>`).join('');
+ $('nav').innerHTML=NAV.filter(n=>n[0]!='mon'||isOw()).map(n=>`<button class="${S.view==n[0]?'on':''}" onclick="go('${n[0]}')">${n[1]}<span>${n[2]}</span></button>`).join('');
  const up=S.up;$('upd').innerHTML=`Data transaksi s/d <b>${fd(D.asof)}</b><br>Upload terakhir: <b>${up?new Date(up.at).toLocaleString('id-ID')+' oleh '+esc(up.by):'data awal (Excel)'}</b>`;
- $('main').innerHTML=dateBar()+msgBar()+reminderBar()+promoBar()+V[S.view]();if(!soft||true)setTimeout(()=>{if(S.view=='set')filtU();if(S.view=='capacity'&&isOw())loadOwnerCapacity();countUp();enhanceTables();(AFTER[S.view]||(()=>0))()},30)}
+ $('main').innerHTML=dateBar()+msgBar()+reminderBar()+promoBar()+V[S.view]();if(!soft||true)setTimeout(()=>{if(S.view=='set'){filtU();if(isOw())loadOwnerCapacity()}countUp();enhanceTables();(AFTER[S.view]||(()=>0))()},30)}
 const AFTER={};const V={};
 V.mon=()=>'<h2>🚨 Monitoring Aktivitas Terlarang</h2><div class="card" id="mon">'+monHtml()+'</div><div class="card" style="margin-top:14px"><h3>Log aktivitas terbaru</h3>'+tbl(['Waktu','User','Aksi','Detail'],(S.act||[]).map(a=>[new Date(a.at).toLocaleString('id-ID'),esc(a.email),/PERCOBAAN/.test(a.action)?'<span class="no">❌ '+esc(a.action)+'</span>':esc(a.action),esc(a.detail)]),'380px')+'</div>';
 function fuPeriodCounts(){const vals=S.fuHistory&&S.fuHistory.length?S.fuHistory:Object.values(S.fu||{}),today=new Date(),sameDay=d=>{const x=new Date(d);return x.getFullYear()===today.getFullYear()&&x.getMonth()===today.getMonth()&&x.getDate()===today.getDate()},sameMonth=d=>{const x=new Date(d);return x.getFullYear()===today.getFullYear()&&x.getMonth()===today.getMonth()};return{today:vals.filter(x=>x.fu_at&&sameDay(x.fu_at)).length,month:vals.filter(x=>x.fu_at&&sameMonth(x.fu_at)).length,year:vals.filter(x=>x.fu_at&&new Date(x.fu_at).getFullYear()===today.getFullYear()).length}}
