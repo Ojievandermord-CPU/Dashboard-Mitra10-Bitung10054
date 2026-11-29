@@ -402,7 +402,26 @@ function startBuildGuard(){
  if(buildCheckTimer)clearInterval(buildCheckTimer);
  buildCheckTimer=setInterval(checkApplicationBuild,3*60*1000);
 }
-async function logout(){if(!demo)await sb.auth.signOut();location.reload()}
+async function logout(){
+ const btn=[...document.querySelectorAll('button')].find(b=>b.getAttribute('onclick')==='logout()');
+ if(btn){btn.disabled=true;btn.textContent='Keluar…'}
+ try{
+  if(!demo&&MODE==='sb'&&sb?.auth){
+   const out=await sb.auth.signOut({scope:'local'});
+   if(out?.error)throw out.error;
+  }
+ }catch(e){
+  console.warn('Logout Supabase:',e);
+  try{if(!demo&&MODE==='sb'&&sb?.auth)await sb.auth.signOut()}catch(_){}
+  try{localStorage.removeItem('sb-hvdhzqirqmuhwzuikezw-auth-token')}catch(_){}
+ }
+ if(idleTimer){clearTimeout(idleTimer);idleTimer=null}
+ if(buildCheckTimer){clearInterval(buildCheckTimer);buildCheckTimer=null}
+ if(typeof charts!=='undefined'){charts.forEach(ch=>{try{ch.destroy()}catch(_){}});charts=[]}
+ S.user=null;S.uid=null;S.view='home';
+ showLogin('Anda berhasil keluar. Silakan login kembali.');
+ window.scrollTo(0,0);
+}
 /* ---------- pengolah Excel -> data (port dari build_data.py) ---------- */
 function buildData(SR,MR,BR,OR){
  const ZONE={'FLOORING AND WALL':1,'BATHROOM':2,'PLUMBING':2,'BUILDING MATERIAL':3,'DOORS AND WINDOWS':3,'HARDWARE':3,'TOOLS':3,'HOUSEWARE & HOBBIES':3,'MISCELLANEOUS':3,'APPLIANCES':4,'KITCHEN':4,'ELECTRICAL AND LIGHTING':4,'PAINT AND SUNDRIES':4},CATS=Object.keys(ZONE);
