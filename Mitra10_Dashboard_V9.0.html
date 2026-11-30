@@ -138,7 +138,7 @@ const BE={
   const eventMonths=new Set(fuLogs.filter(x=>x.member_no&&x.month).map(x=>x.member_no+'|'+x.month));
   const legacyFU=(hist.data||[]).filter(x=>!eventMonths.has(x.member_no+'|'+String(x.month||String(x.fu_at||'').slice(0,7).replace('-','')))).map(x=>({...x,customer_name:'',channel:'legacy'}));
   S.fuHistory=fuLogs.concat(legacyFU).sort((x,y)=>new Date(y.fu_at||y.at)-new Date(x.fu_at||x.at));
-  const st={};(s.data||[]).forEach(r=>st[r.key]=r.value);S.script=st.wa_script||DEF_SCRIPT;S.up=st.last_upload||null;S.promo=st.wa_promo||{};S.msg=st.owner_msg||null;
+  const st={};(s.data||[]).forEach(r=>st[r.key]=r.value);S.mppRoster=Array.isArray(st.mpp_roster)?st.mpp_roster:[];S.script=st.wa_script||DEF_SCRIPT;S.up=st.last_upload||null;S.promo=st.wa_promo||{};S.msg=st.owner_msg||null;
   S.maintenance=sys.data&&sys.data.maintenance?{active:true,message:sys.data.message||'',by:sys.data.set_by||'',at:sys.data.set_at||null}:null;
   S.act=a.data||[];S.users=u.data||[];await loadRR()},
  async fuAdd(n,m,kind){if(S.user&&(S.user.role==='owner'||S.user.role==='editor'))return {recorded:false,excluded:true};const channel=kind==='business'?'wa_business':'wa_utama';let r;
