@@ -335,7 +335,7 @@ V.set=()=>{
  q=take(h,'<div class="card" style="margin-bottom:14px"><h3>📢 Pesan untuk Semua Dashboard','<div class="grid g2');const broadcast=q.piece;h=q.src;
  q=take(h,'<div class="card" style="margin-top:14px"><h3>Approval akun','<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)');approval=q.piece;h=q.src;
  q=take(h,'<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)','');logs=q.piece;h=q.src;
- const resetHtml=rrHtml();
+ const resetHtml=rrHtml();\n const rrStart='<div class=\"card\" style=\"margin-bottom:14px\"><h3>🔑 Permintaan Reset Password';const rrPos=h.indexOf(rrStart);if(rrPos>=0){const rrEnd=h.indexOf('</div>',rrPos);if(rrEnd>=0)h=h.slice(0,rrPos)+h.slice(rrEnd+6);}
  const btn=(k,t)=>'<button class="b '+(tab===k?'o':'x')+'" onclick="ownerSetTab(\''+k+'\')">'+t+'</button>';
  const nav='<h2>⚙️ Owner / Pengaturan</h2><div class="flt" style="margin-bottom:14px">'+btn('account','👤 Approval Account & Aktivitas')+btn('script','📝 Pengaturan Script & Promo')+'</div>';
  return nav+(tab==='account'?'<h3>Account, login & monitoring</h3>'+mon+team+resetHtml+approval+logs: '<h3>Script, promo & pengaturan operasional</h3>'+broadcast+h);
