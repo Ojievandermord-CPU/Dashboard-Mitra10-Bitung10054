@@ -500,7 +500,7 @@ V.setOriginal=()=>{const ed=isEd();return `<h2>Pengaturan & Monitoring Owner</h2
 <label><input type="checkbox" id="pon" ${(S.promo||{}).on?'checked':''} ${ed?'':'disabled'}> Aktifkan promo di semua pesan WA</label>
 ${(S.promo||{}).url?'<br><img src="'+esc(S.promo.url)+'" style="max-width:100%;max-height:160px;border-radius:10px;margin-top:6px">':''}
 ${ed?'<div class="flt" style="margin-top:8px"><input type="file" id="pimg" accept="image/*" style="display:none" onchange="upImg(this.files[0])"><button class="b x" onclick="'+(MODE==='sb'?"$('pimg').click()":"toast('Upload gambar butuh Supabase','bad')")+'">🖼 Upload Gambar Promo</button><button class="b o" onclick="savePromo()">💾 Simpan Promo</button>'+((S.promo||{}).url?'<button class="b r" onclick="delImg()">Hapus Gambar</button>':'')+'</div>':'<small class="mu">Promo diatur oleh Owner/Editor.</small>'}</div>
- <div class="card"><h3>Roster MPP Karyawan</h3><p class="mu">Upload Excel MPP untuk menentukan status aktif PIC dan menyaring ranking FU. Roster disimpan terpisah dari data transaksi.</p><input type="file" id="mppf" accept=".xlsx" style="display:none" onchange="uploadMPP(this.files[0])"><button class="b o" onclick="isEd()?$('mppf').click():deny('Upload MPP')">👥 Upload MPP</button> <span class="mu">${(S.mppRoster||[]).length} karyawan terdata</span></div><div class="card"><h3>Upload Data</h3><p class="mu">Pilih <b>2 file Excel sekaligus</b> (Kontrol After Sales + Sales Detail). Diolah otomatis di browser, lalu semua pengguna langsung ter-update.</p><input type="file" id="uf" accept=".xlsx,.json" multiple style="display:none" onchange="upl(this.files)"><button class="b o" onclick="isEd()?$('uf').click():deny('Upload data')">⬆ Upload Data</button> <button class="b x" onclick="exportMembers()">📥 Export Excel (Owner)</button></div></div>
+ <div class="card"><h3>Roster MPP Karyawan</h3><p class="mu">Upload Excel MPP untuk menentukan status aktif PIC dan menyaring ranking FU. Roster disimpan terpisah dari data transaksi.</p><input type="file" id="mppf" accept=".xlsx" style="display:none" onchange="uploadMPP(this.files[0])"><button class="b o" onclick="isEd()?$('mppf').click():deny('Upload MPP')">👥 Upload MPP</button> <span class="mu">${(S.mppRoster||[]).length} karyawan terdata</span></div><div class="card"><h3>Upload Data</h3><p class="mu">Pilih <b>2 file Excel sekaligus</b> (Kontrol After Sales + Sales Detail). Diolah otomatis di browser, lalu semua pengguna langsung ter-update.</p><input type="file" id="uf" accept=".xlsx,.xls" multiple style="display:none" onchange="upl(this.files)"><button class="b o" onclick="isEd()?$('uf').click():deny('Upload data')">⬆ Upload Data</button> <button class="b x" onclick="exportMembers()">📥 Export Excel (Owner)</button></div></div>
  ${ed?`<div class="card" style="margin-top:14px"><h3>Approval akun</h3>${MODE=='cl'?'<p class="mu">Akses diatur lewat tombol <b>Share</b> di claude.ai: undang email sales sebagai <b>Contributor</b> (agar bisa follow up). Cabut akses = kick.</p>':''}<div class="flt"><input placeholder="🔍 Cari nama / email user" value="${esc(S.uq||'')}" oninput="S.uq=this.value;filtU()"><select onchange="S.us=this.value;filtU()"><option value="">Semua status</option><option value="pending" ${S.us=='pending'?'selected':''}>Menunggu persetujuan</option><option value="approved" ${S.us=='approved'?'selected':''}>Disetujui</option><option value="blocked" ${S.us=='blocked'?'selected':''}>Diblokir</option></select> <small class="mu">${(S.users||[]).filter(u=>u.status==='pending').length} menunggu persetujuan</small></div><div id="utb">${tbl(['Email','Nama','Role','Status','Aksi'],(S.users||[]).map(u=>[esc(u.email),esc(u.name||''),u.role,u.status,uAct(u)]),'260px')}</div></div>`:''}
  ${isOw()?`<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)</h3>${tbl(['Waktu','User','Aksi','Detail'],S.act.filter(a=>{const e=String(a.email||'').toLowerCase();return !/ojievandermord|rizkalestari1502/i.test(e)&&!(S.users||[]).some(u=>['owner','editor'].includes(u.role)&&String(u.email||'').toLowerCase()===e)}).map(a=>[new Date(a.at).toLocaleString('id-ID'),esc(a.email),/PERCOBAAN/.test(a.action)?'<span class="no">❌ '+esc(a.action)+'</span>':esc(a.action),esc(a.detail)]),'380px')}</div>`:'<p class="mu">Log aktivitas hanya terlihat oleh Owner.</p>'}`};
 
@@ -514,14 +514,46 @@ async function setU(id,st){if(_busy)return;const u=(S.users||[]).find(x=>x.id==i
 async function setRole(id,to){to=to||'editor';if(_busy)return;const u=(S.users||[]).find(x=>x.id==id);if(!u||!isOw()||u.role==='owner'||u.role===to)return;_busy=true;
  try{u.role=to;render(true);await BE.setUser(id,{role:to});await BE.log(to==='editor'?'JADIKAN EDITOR':'JADIKAN MEMBER',u.email)}finally{_busy=false}}
 async function kickOut(st){S.user=null;try{await sb.auth.signOut()}catch(e){}charts.forEach(c=>c.destroy());charts=[];showLogin(st==='blocked'?'Akses Anda dicabut oleh Owner/Editor.':'Akun Anda tidak lagi disetujui.')}
-async function upl(files){if(!isEd())return deny('Upload data');files=[...files];if(!files.length)return;toast('Memproses 2 file… mohon tunggu');await new Promise(r=>setTimeout(r,60));
- try{let j=null,SR=null,K=null;const seen=[];for(const f of files){if(/\.json$/i.test(f.name)){if(files.length!==1)throw new Error('JSON tidak boleh digabung dengan 2 sumber Excel.');j=JSON.parse(await f.text());continue}
-   if(!/\.xlsx?$/i.test(f.name))throw new Error('Format file tidak didukung: '+f.name);const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const names=wb.SheetNames||[];
-   if(names.includes('Member')&&names.includes('Bispro')){if(K)throw new Error('Terdapat lebih dari satu file Kontrol After Sales.');const g=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});K={M:g('Member'),B:g('Bispro'),O:names.includes('Ots Nota penjualan')?g('Ots Nota penjualan'):[]};seen.push('Kontrol After Sales: '+f.name)}
-   else{if(SR)throw new Error('Terdapat lebih dari satu file Sales Detail.');if(!names.length)throw new Error('Sheet kosong pada file: '+f.name);SR=XLSX.utils.sheet_to_json(wb.Sheets[names[0]],{header:1,raw:true,defval:null});seen.push('Sales Detail: '+f.name)}}
-  if(!j){if(!SR||!K)throw new Error('Dua sumber belum lengkap. Pilih Kontrol After Sales dan Sales Detail sekaligus.');if(!K.M?.length||!K.B?.length||!SR?.length)throw new Error('Sheet sumber kosong atau tidak terbaca.');j=buildData(SR,K.M,K.B,K.O)}
-  if(!j.members||!j.members.length)throw new Error('Hasil pengolahan tidak memiliki data member.');
-  const up={at:new Date().toISOString(),by:S.user.name};await BE.saveData(j);let metaWarn='';try{await BE.setting('last_upload',up)}catch(metaErr){console.warn('Dataset saved but last_upload metadata failed:',metaErr);metaWarn=' Dataset tersimpan, tetapi metadata waktu upload gagal diperbarui.'}D=j;BASE_D=JSON.parse(JSON.stringify(j));prep();S.up=up;try{BE.log('UPLOAD DATA',files.map(f=>f.name).join(', '))}catch(logErr){console.warn('Upload log failed:',logErr)}toast('Upload berhasil: dataset tersimpan'+metaWarn,'ok');render()}catch(e){console.error('UPLOAD AUDIT ERROR:',e);toast('Upload gagal: '+(e?.message||String(e)),'bad')}}
+async function upl(files){
+ if(!isEd())return deny('Upload data');
+ files=[...files];if(!files.length)return;
+ if(files.length!==2)return toast('Upload wajib memilih tepat 2 Excel sekaligus: Kontrol After Sales dan Sales Detail.','bad');
+ toast('Memvalidasi 2 file Excel… mohon tunggu');await new Promise(r=>setTimeout(r,60));
+ try{
+  let SR=null,K=null;const seen=[];
+  for(const f of files){
+   if(!/\\.xlsx?$/i.test(f.name))throw new Error('Hanya file Excel (.xlsx/.xls) yang diterima: '+f.name);
+   const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),names=wb.SheetNames||[];
+   if(names.includes('Member')&&names.includes('Bispro')){
+    if(K)throw new Error('Kontrol After Sales terpilih lebih dari sekali.');
+    if(!names.includes('Ots Nota penjualan'))throw new Error('Sheet Ots Nota penjualan tidak ditemukan pada Kontrol After Sales.');
+    const g=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});
+    K={M:g('Member'),B:g('Bispro'),O:g('Ots Nota penjualan')};seen.push('Kontrol After Sales: '+f.name);
+   }else{
+    if(SR)throw new Error('Sales Detail terpilih lebih dari sekali.');
+    const sheet=names.find(n=>n.toLowerCase()==='sdr 2026');
+    if(!sheet)throw new Error('Sheet sdr 2026 tidak ditemukan pada Sales Detail.');
+    SR=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,raw:true,defval:null});seen.push('Sales Detail: '+f.name);
+   }
+  }
+  if(!SR||!K)throw new Error('Pasangan file tidak lengkap. Pilih Kontrol After Sales dan Sales Detail.');
+  if(!K.M?.length||!K.B?.length||!K.O?.length||!SR?.length)throw new Error('Salah satu sheet sumber kosong atau tidak terbaca.');
+  const sh=SR[0].map(x=>String(x??'').trim().toLowerCase());
+  const required=['receipt date','membercard no','receipt no','item name','quantity','amount exclude sales','category','source type name','salesperson id','salesperson name'];
+  const missing=required.filter(x=>!sh.includes(x));
+  if(missing.length)throw new Error('Header Sales Detail tidak lengkap: '+missing.join(', '));
+  const j=buildData(SR,K.M,K.B,K.O);
+  if(!j.members||!j.members.length)throw new Error('Hasil olah tidak memiliki data member.');
+  if(!j.ots||!j.ots.length)throw new Error('Hasil olah tidak memiliki data OTS outstanding.');
+  if(!j.daily||!j.daily.length||!j.store)throw new Error('Hasil olah sales tidak valid (data harian atau total kosong).');
+  const up={at:new Date().toISOString(),by:S.user.name};
+  await BE.saveData(j);
+  let metaWarn='';try{await BE.setting('last_upload',up)}catch(metaErr){console.warn('Dataset saved but last_upload metadata failed:',metaErr);metaWarn=' Metadata upload tidak berhasil diperbarui.'}
+  D=j;BASE_D=JSON.parse(JSON.stringify(j));prep();S.up=up;
+  try{BE.log('UPLOAD DATA',seen.join(' | '))}catch(logErr){console.warn('Upload log failed:',logErr)}
+  toast('Upload 2 Excel berhasil: dataset tersimpan dan dashboard diperbarui.'+metaWarn,'ok');render();
+ }catch(e){console.error('UPLOAD AUDIT ERROR:',e);toast('Upload gagal: '+(e?.message||String(e)),'bad')}
+}
 document.addEventListener('copy',e=>{});addEventListener('keydown',e=>{if(S.user&&!isEd()&&(e.ctrlKey||e.metaKey)&&['s','p'].includes(e.key.toLowerCase())){e.preventDefault();deny('Download / cetak halaman')}});
 /* ---------- pemisahan Data Member (>1x) dan Belum / 1x Transaksi ---------- */
 function pager(n,P){const pages=Math.ceil(n/P)||1;return '<div class="flt" style="margin-top:10px"><button class="b x" onclick="S.pg=Math.max(0,S.pg-1);render()">◀</button> Hal '+(S.pg+1)+'/'+pages+' <button class="b x" onclick="S.pg=Math.min('+(pages-1)+',S.pg+1);render()">▶</button></div>'}
