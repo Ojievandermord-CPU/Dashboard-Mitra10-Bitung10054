@@ -773,7 +773,7 @@ async function upl(files){
   let j=null,SR=null,K=null;
   const required=['Member','Bispro','Ots Nota penjualan'];
   for(const f of files){
-   if(/\\.json$/i.test(f.name)){j=JSON.parse(await f.text());continue}
+   if(/\.json$/i.test(f.name)){j=JSON.parse(await f.text());continue}
    const buf=await f.arrayBuffer();
    const wb=XLSX.read(buf,{type:'array',sheets:required});
    const names=wb.SheetNames||[];
