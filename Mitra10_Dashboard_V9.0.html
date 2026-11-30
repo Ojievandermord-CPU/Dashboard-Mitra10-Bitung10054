@@ -325,14 +325,21 @@ async function resetFU(n){if(!isOw())return deny('Reset follow up',1);if(!confir
  if(n)delete S.fu[n];else S.fu={};BE.log('RESET FU',n||'SEMUA');toast('Status FU direset');render(true)}
 
 function ownerSetTab(k){S.ownerSetTab=k;render(true)}
-V.set=()=>{if(!isOw())return V.setOriginal();let h=V.setOriginal(),tab=S.ownerSetTab||'account';
-const take=(start,end)=>{const a=h.indexOf(start);if(a<0)return '';const b=end?h.indexOf(end,a):h.length;const piece=h.slice(a,b<0?h.length:b);h=h.slice(0,a)+(b<0?'':h.slice(b));return piece};
-const approval=take('<div class="card" style="margin-top:14px"><h3>Approval akun', '<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)');
-const logs=take('<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)',null);
-const monitoring=take('<div class="card" id="mon"',''+teamActivityHtml());
-const team=take(teamActivityHtml(),null);
-const btn=(k,t)=>'<button class="b '+(tab===k?'o':'x')+'" onclick="ownerSetTab(\''+k+'\\')">'+t+'</button>';
-return '<h2>⚙️ Owner / Pengaturan</h2><div class="flt" style="margin-bottom:14px">'+btn('account','👤 Approval Account & Aktivitas')+btn('script','📝 Pengaturan Script & Promo')+'</div>'+(tab==='account'?'<h3>Account, login & monitoring</h3>'+monitoring+team+approval+logs:'<h3>Script, promo & pengaturan operasional</h3>'+h)};/* ---------- cuaca hari ini (Cikupa) & pesan owner ---------- */
+V.set=()=>{
+ if(!isOw())return V.setOriginal();
+ let h=V.setOriginal(),tab=S.ownerSetTab||'account';
+ const take=(src,start,end)=>{const a=src.indexOf(start);if(a<0)return {src,piece:''};const b=end?src.indexOf(end,a+start.length):-1;if(end&&b<0)return {src,piece:''};const stop=b<0?src.length:b;return {src:src.slice(0,a)+src.slice(stop),piece:src.slice(a,stop)}};
+ const teamMarker=teamActivityHtml();let mon='',team='',approval='',logs='',reset='';
+ let q=take(h,'<div class="card" id="mon"',teamMarker);mon=q.piece;h=q.src;
+ q=take(h,teamMarker,'<div class="card" style="margin-bottom:14px"><h3>📢 Pesan untuk Semua Dashboard');team=q.piece;h=q.src;
+ q=take(h,'<div class="card" style="margin-bottom:14px"><h3>📢 Pesan untuk Semua Dashboard','<div class="grid g2');const broadcast=q.piece;h=q.src;
+ q=take(h,'<div class="card" style="margin-top:14px"><h3>Approval akun','<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)');approval=q.piece;h=q.src;
+ q=take(h,'<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)','');logs=q.piece;h=q.src;
+ const resetHtml=rrHtml();
+ const btn=(k,t)=>'<button class="b '+(tab===k?'o':'x')+'" onclick="ownerSetTab(\''+k+'\')">'+t+'</button>';
+ const nav='<h2>⚙️ Owner / Pengaturan</h2><div class="flt" style="margin-bottom:14px">'+btn('account','👤 Approval Account & Aktivitas')+btn('script','📝 Pengaturan Script & Promo')+'</div>';
+ return nav+(tab==='account'?'<h3>Account, login & monitoring</h3>'+mon+team+resetHtml+approval+logs: '<h3>Script, promo & pengaturan operasional</h3>'+broadcast+h);
+};/* ---------- cuaca hari ini (Cikupa) & pesan owner ---------- */
 function wxInfo(c){return c==0?['☀️','Cerah']:c<=2?['🌤️','Cerah berawan']:c==3?['☁️','Berawan']:(c==45||c==48)?['🌫️','Berkabut']:(c>=51&&c<=57)?['🌦️','Gerimis']:(c>=61&&c<=67)||(c>=80&&c<=82)?['🌧️','Hujan']:c>=95?['⛈️','Badai petir']:['🌥️','Berawan']}
 function wxHtml(){const w=S.wx;if(!w)return'⏳ Memuat cuaca Cikupa…';if(w.err)return'🌐 Cuaca belum tersedia (butuh internet)';const i=wxInfo(w.c),d=wxInfo(w.dc),rain=w.p>=60||w.dc>=95;
  return i[0]+' <b>Cuaca Cikupa hari ini:</b> '+Math.round(w.t)+'°C sekarang · '+d[1]+' · Maks '+Math.round(w.mx)+'° / Min '+Math.round(w.mn)+'° · Peluang hujan <b>'+w.p+'%</b>'+(rain?' <span style="color:#fbbf24;font-weight:700">⚠ Potensi hujan, pantau jadwal pengiriman (PDD)</span>':'')}
