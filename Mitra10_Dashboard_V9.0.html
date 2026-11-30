@@ -328,12 +328,13 @@ function ownerSetTab(k){S.ownerSetTab=k===0?'account':'script';render(true)}
 V.set=()=>{
  if(!isOw())return V.setOriginal();
  const raw=V.setOriginal(),tab=S.ownerSetTab||'account';
- const b=raw.indexOf('📢 Pesan untuk Semua Dashboard'),a=raw.indexOf('Approval akun'),l=raw.indexOf('🛡 Log aktivitas seluruh pengguna (Owner)');
- if(b<0||a<0||l<0||a<=b||l<=a)return '<h2>⚙️ Pengaturan Owner</h2><p class="no">Submenu gagal dibentuk: konten tidak lengkap. Tidak ada data yang diubah.</p>';
+ const bTitle=raw.indexOf('📢 Pesan untuk Semua Dashboard'),aTitle=raw.indexOf('Approval akun'),lTitle=raw.indexOf('🛡 Log aktivitas seluruh pengguna (Owner)');
+ if(bTitle<0||aTitle<0||lTitle<0||aTitle<=bTitle||lTitle<=aTitle)return '<h2>⚙️ Pengaturan Owner</h2><p class="no">Submenu gagal dibentuk: konten tidak lengkap. Tidak ada data yang diubah.</p>';
+ const bStart=raw.lastIndexOf('<div class="card"',bTitle),aStart=raw.lastIndexOf('<div class="card"',aTitle);
+ if(bStart<0||aStart<0||aStart<=bStart)return '<h2>⚙️ Pengaturan Owner</h2><p class="no">Submenu gagal dibentuk: batas card tidak valid.</p>';
  const nav='<div class="card" style="margin-bottom:14px"><h2>⚙️ Pengaturan Owner</h2><div class="grid g2"><button class="b '+(tab==='account'?'o':'x')+'" onclick="ownerSetTab(0)">👤 Approval Account & Aktivitas</button><button class="b '+(tab==='script'?'o':'x')+'" onclick="ownerSetTab(1)">📝 Pengaturan Script & Promo</button></div></div>';
- const account=raw.slice(0,b)+raw.slice(a-raw.slice(0,a).lastIndexOf('<div class="card" style="margin-top:14px"><h3>')-1,l);
- const script=raw.slice(b-raw.slice(0,b).lastIndexOf('<div class="card" style="margin-bottom:14px"><h3>'),a);
- return nav+(tab==='account'?'<h3>👤 Approval Account & Aktivitas</h3>'+raw.slice(0,b)+raw.slice(a-raw.slice(0,a).lastIndexOf('<div class="card" style="margin-top:14px"><h3>'),l):'<h3>📝 Script WhatsApp & Promo</h3>'+script);
+ const accountContent=raw.slice(0,bStart)+raw.slice(aStart),scriptContent=raw.slice(bStart,aStart);
+ return nav+(tab==='account'?'<h3>👤 Approval Account & Aktivitas</h3>'+accountContent:'<h3>📝 Pengaturan Script & Promo</h3>'+scriptContent);
 };/* ---------- cuaca hari ini (Cikupa) & pesan owner ---------- */
 function wxInfo(c){return c==0?['☀️','Cerah']:c<=2?['🌤️','Cerah berawan']:c==3?['☁️','Berawan']:(c==45||c==48)?['🌫️','Berkabut']:(c>=51&&c<=57)?['🌦️','Gerimis']:(c>=61&&c<=67)||(c>=80&&c<=82)?['🌧️','Hujan']:c>=95?['⛈️','Badai petir']:['🌥️','Berawan']}
 function wxHtml(){const w=S.wx;if(!w)return'⏳ Memuat cuaca Cikupa…';if(w.err)return'🌐 Cuaca belum tersedia (butuh internet)';const i=wxInfo(w.c),d=wxInfo(w.dc),rain=w.p>=60||w.dc>=95;
