@@ -246,7 +246,7 @@ function buildData(SR,MR,BR,OR){
 /* ---------- ROSTER MPP: status sales aktif ---------- */
 function normSalesCode(v){return String(v??'').trim().toUpperCase().replace(/\\s+/g,'')}
 function mppLookup(){const o={};(S.mppRoster||[]).forEach(r=>{if(r.code)o[normSalesCode(r.code)]=r});return o}
-function salesActive(code,name){const roster=mppLookup(),list=Object.values(roster);if(!list.length)return null;const normStatus=v=>['aktif','active','act','1','true','yes'].includes(String(v||'').trim().toLowerCase());const r=roster[normSalesCode(code)];if(r)return normStatus(r.status);const n=String(name||'').trim().toLowerCase().replace(/\\s+/g,' ');return n?list.some(x=>String(x.name||'').trim().toLowerCase().replace(/\\s+/g,' ')===n&&normStatus(x.status)):false}
+function salesActive(code,name){const list=Object.values(mppLookup());if(!list.length)return null;const active=v=>['aktif','active','act','1','true','yes'].includes(String(v||'').trim().toLowerCase());const clean=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');const ck=normSalesCode(code),nk=clean(name);let r=list.find(x=>ck&&normSalesCode(x.code)===ck);if(!r&&nk)r=list.find(x=>clean(x.name)===nk);return r?active(r.status):false}
 function activeBadge(code,name){if(!S.mppRoster||!S.mppRoster.length)return '<span class="mu">MPP belum di-upload</span>';return salesActive(code,name)?'<span style="color:#22c55e;font-weight:700">🟢 AKTIF</span>':'<span style="color:#ef4444;font-weight:700">🔴 TIDAK AKTIF</span>'}
 async function uploadMPP(file){if(!isEd())return deny('Upload MPP');if(!file)return;try{const wb=XLSX.read(await file.arrayBuffer?await file.arrayBuffer():file,{type:'array'});const ws=wb.Sheets['Data MPP']||wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{defval:''});const keys=rows.length?Object.keys(rows[0]):[];const codeKey=keys.find(k=>/salper code id/i.test(k)),nameKey=keys.find(k=>/^nama$/i.test(k)),statusKey=keys.find(k=>/status karyawan/i.test(k));if(!codeKey||!nameKey||!statusKey)throw Error('Kolom Salper Code ID, Nama, atau Status karyawan tidak ditemukan');const roster=rows.map(r=>({code:String(r[codeKey]||'').trim(),name:String(r[nameKey]||'').trim(),status:String(r[statusKey]||'').trim()})).filter(r=>r.code);if(!roster.length)throw Error('Roster kosong');S.mppRoster=roster;await BE.setting('mpp_roster',roster);BE.log('UPLOAD MPP',roster.length+' kode diproses; '+roster.filter(r=>r.status.toLowerCase()==='aktif').length+' aktif');toast('MPP tersimpan: '+roster.length+' karyawan, '+roster.filter(r=>r.status.toLowerCase()==='aktif').length+' aktif','ok');render(true)}catch(e){console.error(e);toast('MPP gagal diproses: '+e.message,'bad')}}
 \n/* ---------- olah data ---------- */
@@ -327,19 +327,18 @@ async function resetFU(n){if(!isOw())return deny('Reset follow up',1);if(!confir
 function ownerSetTab(k){S.ownerSetTab=k;render(true)}
 V.set=()=>{
  if(!isOw())return V.setOriginal();
- let h=V.setOriginal(),tab=S.ownerSetTab||'account';
- const take=(src,start,end)=>{const a=src.indexOf(start);if(a<0)return {src,piece:''};const b=end?src.indexOf(end,a+start.length):-1;if(end&&b<0)return {src,piece:''};const stop=b<0?src.length:b;return {src:src.slice(0,a)+src.slice(stop),piece:src.slice(a,stop)}};
- const teamMarker=teamActivityHtml();let mon='',team='',approval='',logs='',reset='';
- let q=take(h,'<div class="card" id="mon"',teamMarker);mon=q.piece;h=q.src;
- q=take(h,teamMarker,'<div class="card" style="margin-bottom:14px"><h3>📢 Pesan untuk Semua Dashboard');team=q.piece;h=q.src;
- q=take(h,'<div class="card" style="margin-bottom:14px"><h3>📢 Pesan untuk Semua Dashboard','<div class="grid g2');const broadcast=q.piece;h=q.src;
- q=take(h,'<div class="card" style="margin-top:14px"><h3>Approval akun','<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)');approval=q.piece;h=q.src;
- q=take(h,'<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)','');logs=q.piece;h=q.src;
- const resetHtml=rrHtml();
- if(resetHtml&&h.includes(resetHtml))h=h.replace(resetHtml,'');
+ const raw=V.setOriginal(),tab=S.ownerSetTab||'account';
+ const extract=(src,start,end)=>{const i=src.indexOf(start);if(i<0)return {src,piece:''};const j=end?src.indexOf(end,i+start.length):-1;if(end&&j<0)return {src,piece:''};const stop=j<0?src.length:j;return {src:src.slice(0,i)+src.slice(stop),piece:src.slice(i,stop)}};
+ let h=raw,monitor='',team='',reset='',approval='',logs='',broadcast='';
+ let x=extract(h,'<div class="card" id="mon"','');monitor=x.piece;h=x.src;
+ const teamHtml=teamActivityHtml();if(teamHtml){x=extract(h,teamHtml,'');team=x.piece;h=x.src}
+ x=extract(h,'<div class="card" style="margin-bottom:14px"><h3>📢 Pesan untuk Semua Dashboard','<div class="grid g2');broadcast=x.piece;h=x.src;
+ x=extract(h,'<div class="card" style="margin-top:14px"><h3>Approval akun','<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)');approval=x.piece;h=x.src;
+ x=extract(h,'<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)','');logs=x.piece;h=x.src;
+ reset=rrHtml();if(reset&&h.includes(reset))h=h.replace(reset,'');
  const btn=(k,t)=>'<button class="b '+(tab===k?'o':'x')+'" onclick="ownerSetTab(\''+k+'\')">'+t+'</button>';
- const nav='<h2>⚙️ Owner / Pengaturan</h2><div class="flt" style="margin-bottom:14px">'+btn('account','👤 Approval Account & Aktivitas')+btn('script','📝 Pengaturan Script & Promo')+'</div>';
- return nav+(tab==='account'?'<h3>Account, login & monitoring</h3>'+mon+team+resetHtml+approval+logs: '<h3>Script, promo & pengaturan operasional</h3>'+broadcast+h);
+ const nav='<h2>⚙️ Pengaturan Owner</h2><div class="flt" style="margin-bottom:14px">'+btn('account','👤 Approval Account & Aktivitas')+btn('script','📝 Pengaturan Script & Promo')+'</div>';
+ return nav+(tab==='account'?'<h3>Account, login & monitoring</h3>'+monitor+team+reset+approval+logs:'<h3>Script, promo & pengaturan operasional</h3>'+broadcast+h);
 };/* ---------- cuaca hari ini (Cikupa) & pesan owner ---------- */
 function wxInfo(c){return c==0?['☀️','Cerah']:c<=2?['🌤️','Cerah berawan']:c==3?['☁️','Berawan']:(c==45||c==48)?['🌫️','Berkabut']:(c>=51&&c<=57)?['🌦️','Gerimis']:(c>=61&&c<=67)||(c>=80&&c<=82)?['🌧️','Hujan']:c>=95?['⛈️','Badai petir']:['🌥️','Berawan']}
 function wxHtml(){const w=S.wx;if(!w)return'⏳ Memuat cuaca Cikupa…';if(w.err)return'🌐 Cuaca belum tersedia (butuh internet)';const i=wxInfo(w.c),d=wxInfo(w.dc),rain=w.p>=60||w.dc>=95;
