@@ -328,13 +328,12 @@ function ownerSetTab(k){S.ownerSetTab=k===0?'account':'script';render(true)}
 V.set=()=>{
  if(!isOw())return V.setOriginal();
  const raw=V.setOriginal(),tab=S.ownerSetTab||'account';
- const broadcastStart=raw.indexOf('<div class="card" style="margin-bottom:14px"><h3>📢 Pesan untuk Semua Dashboard');
- const gridStart=raw.indexOf('<div class="grid g2">');
- const approvalStart=raw.indexOf('<div class="card" style="margin-top:14px"><h3>Approval akun');
- if([broadcastStart,gridStart,approvalStart].some(i=>i<0))return '<h2>⚙️ Pengaturan Owner</h2><p class="no">Pemisahan gagal: marker submenu tidak ditemukan. Silakan hubungi Owner.</p>';
- const beforeBroadcast=raw.slice(0,broadcastStart),broadcastAndScript=raw.slice(broadcastStart,approvalStart),approvalAndLogs=raw.slice(approvalStart);
- const nav='<h2>⚙️ Pengaturan Owner</h2><div class="flt" style="margin-bottom:14px"><button class="b '+(tab==='account'?'o':'x')+'" onclick="ownerSetTab(0)">👤 Approval Account & Aktivitas</button><button class="b '+(tab==='script'?'o':'x')+'" onclick="ownerSetTab(1)">📝 Pengaturan Script & Promo</button></div>';
- return nav+(tab==='account'?'<h3>Account, login & monitoring</h3>'+beforeBroadcast+approvalAndLogs:'<h3>Script WhatsApp, Promo & pengaturan operasional</h3>'+broadcastAndScript);
+ const b=raw.indexOf('📢 Pesan untuk Semua Dashboard'),a=raw.indexOf('Approval akun'),l=raw.indexOf('🛡 Log aktivitas seluruh pengguna (Owner)');
+ if(b<0||a<0||l<0||a<=b||l<=a)return '<h2>⚙️ Pengaturan Owner</h2><p class="no">Submenu gagal dibentuk: konten tidak lengkap. Tidak ada data yang diubah.</p>';
+ const nav='<div class="card" style="margin-bottom:14px"><h2>⚙️ Pengaturan Owner</h2><div class="grid g2"><button class="b '+(tab==='account'?'o':'x')+'" onclick="ownerSetTab(0)">👤 Approval Account & Aktivitas</button><button class="b '+(tab==='script'?'o':'x')+'" onclick="ownerSetTab(1)">📝 Pengaturan Script & Promo</button></div></div>';
+ const account=raw.slice(0,b)+raw.slice(a-raw.slice(0,a).lastIndexOf('<div class="card" style="margin-top:14px"><h3>')-1,l);
+ const script=raw.slice(b-raw.slice(0,b).lastIndexOf('<div class="card" style="margin-bottom:14px"><h3>'),a);
+ return nav+(tab==='account'?'<h3>👤 Approval Account & Aktivitas</h3>'+raw.slice(0,b)+raw.slice(a-raw.slice(0,a).lastIndexOf('<div class="card" style="margin-top:14px"><h3>'),l):'<h3>📝 Script WhatsApp & Promo</h3>'+script);
 };/* ---------- cuaca hari ini (Cikupa) & pesan owner ---------- */
 function wxInfo(c){return c==0?['☀️','Cerah']:c<=2?['🌤️','Cerah berawan']:c==3?['☁️','Berawan']:(c==45||c==48)?['🌫️','Berkabut']:(c>=51&&c<=57)?['🌦️','Gerimis']:(c>=61&&c<=67)||(c>=80&&c<=82)?['🌧️','Hujan']:c>=95?['⛈️','Badai petir']:['🌥️','Berawan']}
 function wxHtml(){const w=S.wx;if(!w)return'⏳ Memuat cuaca Cikupa…';if(w.err)return'🌐 Cuaca belum tersedia (butuh internet)';const i=wxInfo(w.c),d=wxInfo(w.dc),rain=w.p>=60||w.dc>=95;
