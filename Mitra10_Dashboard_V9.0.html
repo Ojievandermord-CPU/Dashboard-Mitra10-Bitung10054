@@ -324,7 +324,7 @@ async function resetFU(n){if(!isOw())return deny('Reset follow up',1);if(!confir
  if(MODE==='sb'){let q=sb.from('m10_followups').delete().eq('month',MK);if(n)q=q.eq('member_no',n);const r=await q;if(r.error)return toast('Gagal reset: '+r.error.message,'bad')}else if(MODE==='demo'){const f=LS.g('fu_'+MK,{});if(n)delete f[n];else Object.keys(f).forEach(k=>delete f[k]);LS.s('fu_'+MK,f)}
  if(n)delete S.fu[n];else S.fu={};BE.log('RESET FU',n||'SEMUA');toast('Status FU direset');render(true)}
 
-function ownerSetTab(k){S.ownerSetTab=k;render(true)}
+function ownerSetTab(k){S.ownerSetTab=k===0?'account':'script';render(true)}
 V.set=()=>{
  if(!isOw())return V.setOriginal();
  const raw=V.setOriginal(),tab=S.ownerSetTab||'account';
@@ -333,7 +333,7 @@ V.set=()=>{
  const approvalStart=raw.indexOf('<div class="card" style="margin-top:14px"><h3>Approval akun');
  if([broadcastStart,gridStart,approvalStart].some(i=>i<0))return '<h2>⚙️ Pengaturan Owner</h2><p class="no">Pemisahan gagal: marker submenu tidak ditemukan. Silakan hubungi Owner.</p>';
  const beforeBroadcast=raw.slice(0,broadcastStart),broadcastAndScript=raw.slice(broadcastStart,approvalStart),approvalAndLogs=raw.slice(approvalStart);
- const nav='<h2>⚙️ Pengaturan Owner</h2><div class="flt" style="margin-bottom:14px"><button class="b '+(tab==='account'?'o':'x')+'" onclick="ownerSetTab(\\'account\\')">👤 Approval Account & Aktivitas</button><button class="b '+(tab==='script'?'o':'x')+'" onclick="ownerSetTab(\\'script\\')">📝 Pengaturan Script & Promo</button></div>';
+ const nav='<h2>⚙️ Pengaturan Owner</h2><div class="flt" style="margin-bottom:14px"><button class="b '+(tab==='account'?'o':'x')+'" onclick="ownerSetTab(0)">👤 Approval Account & Aktivitas</button><button class="b '+(tab==='script'?'o':'x')+'" onclick="ownerSetTab(1)">📝 Pengaturan Script & Promo</button></div>';
  return nav+(tab==='account'?'<h3>Account, login & monitoring</h3>'+beforeBroadcast+approvalAndLogs:'<h3>Script WhatsApp, Promo & pengaturan operasional</h3>'+broadcastAndScript);
 };/* ---------- cuaca hari ini (Cikupa) & pesan owner ---------- */
 function wxInfo(c){return c==0?['☀️','Cerah']:c<=2?['🌤️','Cerah berawan']:c==3?['☁️','Berawan']:(c==45||c==48)?['🌫️','Berkabut']:(c>=51&&c<=57)?['🌦️','Gerimis']:(c>=61&&c<=67)||(c>=80&&c<=82)?['🌧️','Hujan']:c>=95?['⛈️','Badai petir']:['🌥️','Berawan']}
