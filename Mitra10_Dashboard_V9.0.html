@@ -331,7 +331,7 @@ const approval=take('<div class="card" style="margin-top:14px"><h3>Approval akun
 const logs=take('<div class="card" style="margin-top:14px"><h3>🛡 Log aktivitas seluruh pengguna (Owner)',null);
 const monitoring=take('<div class="card" id="mon"',''+teamActivityHtml());
 const team=take(teamActivityHtml(),null);
-const btn=(k,t)=>'<button class="b '+(tab===k?'o':'x')+'" onclick="ownerSetTab(\\''+k+'\\')">'+t+'</button>';
+const btn=(k,t)=>'<button class="b '+(tab===k?'o':'x')+'" onclick="ownerSetTab(\''+k+'\\')">'+t+'</button>';
 return '<h2>⚙️ Owner / Pengaturan</h2><div class="flt" style="margin-bottom:14px">'+btn('account','👤 Approval Account & Aktivitas')+btn('script','📝 Pengaturan Script & Promo')+'</div>'+(tab==='account'?'<h3>Account, login & monitoring</h3>'+monitoring+team+approval+logs:'<h3>Script, promo & pengaturan operasional</h3>'+h)};/* ---------- cuaca hari ini (Cikupa) & pesan owner ---------- */
 function wxInfo(c){return c==0?['☀️','Cerah']:c<=2?['🌤️','Cerah berawan']:c==3?['☁️','Berawan']:(c==45||c==48)?['🌫️','Berkabut']:(c>=51&&c<=57)?['🌦️','Gerimis']:(c>=61&&c<=67)||(c>=80&&c<=82)?['🌧️','Hujan']:c>=95?['⛈️','Badai petir']:['🌥️','Berawan']}
 function wxHtml(){const w=S.wx;if(!w)return'⏳ Memuat cuaca Cikupa…';if(w.err)return'🌐 Cuaca belum tersedia (butuh internet)';const i=wxInfo(w.c),d=wxInfo(w.dc),rain=w.p>=60||w.dc>=95;
