@@ -428,10 +428,10 @@ async function logout(){
 /* ---------- pengolah Excel -> data (port dari build_data.py) ---------- */
 function buildData(SR,MR,BR,OR){
  const ZONE={'FLOORING AND WALL':1,'BATHROOM':2,'PLUMBING':2,'BUILDING MATERIAL':3,'DOORS AND WINDOWS':3,'HARDWARE':3,'TOOLS':3,'HOUSEWARE & HOBBIES':3,'MISCELLANEOUS':3,'APPLIANCES':4,'KITCHEN':4,'ELECTRICAL AND LIGHTING':4,'PAINT AND SUNDRIES':4},CATS=Object.keys(ZONE);
- const ymdOf=v=>{if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}if(v instanceof Date)return v.getFullYear()*10000+(v.getMonth()+1)*100+v.getDate();const m=String(v||'').match(/(\d{4})-(\d\d)-(\d\d)/);return m?+m[1]*10000+ +m[2]*100+ +m[3]:0};
+ const ymdOf=v=>{let y=0,m=0,d=0;if(typeof v==='number'){const x=new Date(Math.round((v-25569)*864e5));y=x.getUTCFullYear();m=x.getUTCMonth()+1;d=x.getUTCDate()}else if(v instanceof Date){y=v.getFullYear();m=v.getMonth()+1;d=v.getDate()}else{const s=String(v??'').trim(),a=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s].*)?$/),b=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2}|\d{4})(?:\s.*)?$/);if(a){y=+a[1];m=+a[2];d=+a[3]}else if(b){d=+b[1];m=+b[2];y=+b[3];if(y<100)y+=y>=70?1900:2000}else return 0}const t=new Date(Date.UTC(y,m-1,d));return y>=1900&&m>=1&&m<=12&&d>=1&&t.getUTCFullYear()===y&&t.getUTCMonth()+1===m&&t.getUTCDate()===d?y*10000+m*100+d:0};
  const ns=v=>{if(v==null||v===''||v===0||v==='0')return'';return typeof v==='number'?String(Math.round(v)):String(v).trim()};
  const rows=[];const sp={};let store=0;
- for(const r of SR){if(typeof r[0]!=='number'||r[0]<40000)continue;const ymd=ymdOf(r[0]),spid=r[20]==null?'':String(r[20]);
+ for(const r of SR){const ymd=ymdOf(r[0]);if(!ymd||ymd<20000101)continue;const spid=r[20]==null?'':String(r[20]);
   const o={ymd,mo:Math.floor(ymd/100)%100-1,mem:ns(r[3]),rcpt:String(r[5]),iname:String(r[7]),qty:+r[8]||0,exc:+r[10]||0,cat:r[11],src:r[17],spid};
   if(spid&&r[21]&&!sp[spid])sp[spid]=String(r[21]).trim();rows.push(o);store+=o.exc}
  const mmap={};for(let i=6;i<MR.length;i++){const r=MR[i],n=ns(r[0]);if(!n||n==='0'||n==='Member No')continue;mmap[n]=[String(r[1]||'').trim(),r[2]==null?'':String(r[2])]}
@@ -460,7 +460,7 @@ function buildData(SR,MR,BR,OR){
  for(let i=hi+1;i<OR.length;i++){const r=OR[i];if(!r[H['NP No']])continue;const q=+r[H['Outstanding Quantity']];if(!(q>0))continue;const pd=ymdOf(r[H['Promised Delievery Date']]);
   ots.push([r[H['NP No']],String(ymdOf(r[H['Order Date']])),r[H['Sales person Code']],r[H['Type']],r[H['Status']],String(r[H['Customer Name']]||'').trim(),rc2m[String(r[H['Receipt No']])]||'',String(r[H['Description']]||'').trim(),Math.round(q),Math.round(+r[H['Total Value Amount']]||0),pd?String(pd):''])}
  const ymds=Object.keys(dl).map(Number);
- return{asof:ymds.length?Math.max(...ymds):0,cats:CATS,zone:ZONE,sp,store:Math.round(store),mon:mon.map(Math.round),daily:Object.entries(dl).map(([k,v])=>[+k,Math.round(v)]).sort((a,b)=>a[0]-b[0]),src,spt:{},members:mems,new:nw,ots}}
+ return{asof:ymds.length?Math.max(...ymds):0,cats:CATS,zone:ZONE,sp,store:Math.round(store),salesRows:rows.length,mon:mon.map(Math.round),daily:Object.entries(dl).map(([k,v])=>[+k,Math.round(v)]).sort((a,b)=>a[0]-b[0]),src,spt:{},members:mems,new:nw,ots}}
 /* ---------- olah data ---------- */
 let MM={},OTSM={},PICS={};
 function prep(){MM={};OTSM={};D.members.forEach(m=>{MM[m.n]=m;m.pn=D.sp[m.pic]||m.pic||'-';m.o=[]});
@@ -764,13 +764,55 @@ async function setU(id,st){if(_busy)return;const u=(S.users||[]).find(x=>x.id==i
 async function setRole(id,to){to=to||'editor';if(_busy)return;const u=(S.users||[]).find(x=>x.id==id);if(!u||!isOw()||u.role==='owner'||u.role===to)return;_busy=true;
  try{u.role=to;render(true);await BE.setUser(id,{role:to});await BE.log(to==='editor'?'JADIKAN EDITOR':'JADIKAN MEMBER',u.email)}finally{_busy=false}}
 async function kickOut(st){S.user=null;try{await sb.auth.signOut()}catch(e){}charts.forEach(c=>c.destroy());charts=[];showLogin(st==='blocked'?'Akses Anda dicabut oleh Owner/Editor.':'Akun Anda tidak lagi disetujui.')}
-async function upl(files){if(!isEd())return deny('Upload data');files=[...files];if(!files.length)return;toast('Memproses file… mohon tunggu 20-60 detik');await new Promise(r=>setTimeout(r,60));
- try{let j=null,SR=null,K=null;for(const f of files){if(/\.json$/i.test(f.name)){j=JSON.parse(await f.text());continue}
-   const buf=await f.arrayBuffer();let wb=XLSX.read(buf,{type:'array',sheets:['Member','Bispro','Ots Nota penjualan']});
-   if(wb.SheetNames.includes('Member')&&wb.SheetNames.includes('Bispro')){const g=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});K={M:g('Member'),B:g('Bispro'),O:g('Ots Nota penjualan')}}
-   else{wb=XLSX.read(buf,{type:'array',sheets:0});SR=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null})}}
-  if(!j){if(!SR||!K)return toast('Pilih KEDUA file Excel: Kontrol After Sales + Sales Detail','bad');j=buildData(SR,K.M,K.B,K.O)}
-  if(!j.members||!j.members.length)throw 0;D=j;prep();S.up={at:new Date().toISOString(),by:S.user.name};await BE.saveData(j);await BE.setting('last_upload',S.up);BE.log('UPLOAD DATA',files.map(f=>f.name).join(', '));toast('Data berhasil di-upload & tersinkron ke semua pengguna');render()}catch(e){console.error(e);toast('File tidak valid / gagal diproses','bad')}}
+async function upl(files){
+ if(!isEd())return deny('Upload data');
+ files=[...files];if(!files.length)return;
+ toast('Memeriksa file Excel dan memproses data…');
+ await new Promise(r=>setTimeout(r,50));
+ try{
+  let j=null,SR=null,K=null;
+  const required=['Member','Bispro','Ots Nota penjualan'];
+  for(const f of files){
+   if(/\\.json$/i.test(f.name)){j=JSON.parse(await f.text());continue}
+   const buf=await f.arrayBuffer();
+   const wb=XLSX.read(buf,{type:'array',sheets:required});
+   const names=wb.SheetNames||[];
+   const matched=required.filter(n=>names.includes(n));
+   if(matched.length){
+    if(matched.length!==required.length)throw new Error('Sheet After Sales tidak lengkap: '+matched.join(', '));
+    if(K)throw new Error('Terdapat lebih dari satu file After Sales. Pilih satu file saja.');
+    const g=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});
+    K={M:g('Member'),B:g('Bispro'),O:g('Ots Nota penjualan')};
+    if(!K.M.length||!K.B.length||!K.O.length)throw new Error('Salah satu sheet After Sales kosong.');
+    continue;
+   }
+   if(SR)throw new Error('Terdapat lebih dari satu file Sales. Pilih satu file Sales saja.');
+   const swb=XLSX.read(buf,{type:'array',sheets:0});
+   const sn=swb.SheetNames&&swb.SheetNames[0],sheet=sn&&swb.Sheets[sn];
+   if(!sheet)throw new Error('Sheet pertama file '+f.name+' tidak dapat dibaca.');
+   const rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:null});
+   const h=rows[0]||[];
+   if(String(h[0]||'').trim()!=='Receipt Date'||!h.includes('Amount Exclude Sales'))throw new Error('File '+f.name+' bukan format Sales Detail yang dikenali.');
+   SR=rows;
+  }
+  if(!j){
+   if(!SR||!K)throw new Error('Pilih kedua file: Sales Detail dan Kontrol After Sales.');
+   if(SR.length<2)throw new Error('File Sales tidak memiliki baris transaksi.');
+   j=buildData(SR,K.M,K.B,K.O);
+   if(!j.salesRows||j.salesRows!==SR.length-1)throw new Error('Jumlah baris Sales tidak cocok. Terbaca '+j.salesRows+' dari '+(SR.length-1)+' baris.');
+  }
+  if(!j||!Array.isArray(j.members)||!j.members.length||!Array.isArray(j.daily)||!j.daily.length||!j.asof||!Number.isFinite(+j.store))throw new Error('Hasil pengolahan tidak lengkap.');
+  if(j.salesRows&&SR&&j.salesRows!==SR.length-1)throw new Error('Validasi jumlah transaksi gagal.');
+  await BE.saveData(j);
+  D=j;prep();
+  S.up={at:new Date().toISOString(),by:S.user.name};
+  let synced=true;
+  try{await BE.setting('last_upload',S.up)}catch(syncErr){synced=false;console.error('Data tersimpan, tetapi notifikasi sinkronisasi gagal:',syncErr)}
+  try{await BE.log('UPLOAD DATA',files.map(f=>f.name).join(', '))}catch(logErr){console.warn('Log aktivitas gagal:',logErr)}
+  toast(synced?'Upload berhasil. '+(j.salesRows||j.daily.length)+' baris transaksi tersimpan dan sinkronisasi dikirim.':'Data tersimpan, tetapi notifikasi sinkronisasi gagal. Jangan upload ulang; minta Owner memeriksa dashboard.',''+(synced?'ok':'bad'));
+  render();
+ }catch(e){console.error('Upload gagal:',e);toast(e&&e.message?e.message:'File tidak valid / gagal diproses','bad')}
+}
 document.addEventListener('copy',e=>{});addEventListener('keydown',e=>{if(S.user&&!isEd()&&(e.ctrlKey||e.metaKey)&&['s','p'].includes(e.key.toLowerCase())){e.preventDefault();deny('Download / cetak halaman')}});
 /* ---------- pemisahan Data Member (>1x) dan Belum / 1x Transaksi ---------- */
 function pager(n,P){const pages=Math.ceil(n/P)||1;return '<div class="flt" style="margin-top:10px"><button class="b x" onclick="S.pg=Math.max(0,S.pg-1);render()">◀</button> Hal '+(S.pg+1)+'/'+pages+' <button class="b x" onclick="S.pg=Math.min('+(pages-1)+',S.pg+1);render()">▶</button></div>'}
