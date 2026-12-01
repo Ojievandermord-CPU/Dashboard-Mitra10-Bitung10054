@@ -763,8 +763,8 @@ V.protection=()=>{
  const opts=years.map(y=>'<option value="'+y+'" '+(y===year?'selected':'')+'>'+y+'</option>').join('');
  const card=(label,value,sub)=>'<div class="card"><small class="mu">'+label+'</small><div style="font-size:24px;font-weight:800;margin:5px 0">'+value+'</div><small class="mu">'+sub+'</small></div>';
  const pct=v=>v==null?'<span class="mu">—</span>':'<b style="color:'+(v<0?'#dc3545':'#159b68')+'">'+(v>0?'+':'')+v.toFixed(1)+'%</b>';
- const salesRows=ranked.map((x,i)=>[i+1,esc(x.name),esc(x.code),x.qty.toLocaleString('id-ID'),rp(x.value),x.receipts.size]);
- const detailRows=[...data].sort((a,b)=>b.ymd-a.ymd).map(x=>[fd(x.ymd),esc(x.salesName||'-'),esc(x.salesCode||'-'),esc(x.masterBrand||'-'),esc(x.item||'-'),esc(x.receipt||'-'),x.qty.toLocaleString('id-ID'),rp(x.value)]);
+ const salesRows=ranked.map((x,i)=>[i+1,esc(x.name),esc(x.code),x.qty.toLocaleString('id-ID'),rp(x.value)]);
+ const detailRows=[...data].sort((a,b)=>b.ymd-a.ymd).map(x=>[fd(x.ymd),esc(x.salesName||'-'),esc(x.salesCode||'-'),esc(x.item||'-'),esc(x.receipt||'-'),x.qty.toLocaleString('id-ID'),rp(x.value)]);
  const productRows=Object.entries(productGroups).sort((a,b)=>b[1].qty-a[1].qty||b[1].value-a[1].value).map(([b,g],i)=>[i+1,esc(b),g.qty.toLocaleString('id-ID'),rp(g.value)]);
  const monthlyRows=rows.map(x=>[MON[+x.mm-1],x.cur.qty.toLocaleString('id-ID'),rp(x.cur.value),pct(x.momQ),pct(x.momV),pct(x.lyQ),pct(x.lyV)]);
  return '<h2>🛡️ Mitra10 Proteksi</h2><p class="mu">Rekap berdasarkan Sales Detail Excel. Growth MoM dibanding bulan sebelumnya, Growth vs LY dibanding bulan yang sama tahun lalu. Angka minus ditandai merah; tanda — berarti data pembanding tidak tersedia.</p>'+
