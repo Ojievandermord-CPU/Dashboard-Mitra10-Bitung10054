@@ -742,7 +742,7 @@ V.belum=()=>{const one=D.members.filter(m=>m.tc==1);return `<h2>Member Belum Tra
 /* ---------- BISPRO ---------- */
 V.protection=()=>{
  const all=Array.isArray((BASE_D||D).protection)?(BASE_D||D).protection:[];
- const years=[...new Set(all.map(x=>String(x.ymd||'').slice(0,4)).filter(x=>/^\\d{4}$/.test(x)))].sort();
+ const years=[...new Set(all.map(x=>String(x.ymd||'').slice(0,4)).filter(x=>/^\d{4}$/.test(x)))].sort();
  let year=String(window.protectionYear||years[years.length-1]||String(TODAY).slice(0,4));
  if(years.length&&!years.includes(year))year=years[years.length-1];
  window.protectionYear=year;
@@ -750,14 +750,14 @@ V.protection=()=>{
  const q=String(window.protectionSearch||'').trim().toLowerCase();
  const monthKey=x=>String(x.ymd||'').slice(0,6);
  const monthly={};
- all.forEach(x=>{const k=monthKey(x);if(!/^\\d{6}$/.test(k))return;const g=monthly[k]||(monthly[k]={qty:0,value:0,receipts:new Set()});g.qty+=Number(x.qty)||0;g.value+=Number(x.value)||0;if(x.receipt)g.receipts.add(x.receipt)});
+ all.forEach(x=>{const k=monthKey(x);if(!/^\d{6}$/.test(k))return;const g=monthly[k]||(monthly[k]={qty:0,value:0,receipts:new Set()});g.qty+=Number(x.qty)||0;g.value+=Number(x.value)||0;if(x.receipt)g.receipts.add(x.receipt)});
  const prevYear=String(Number(year)-1);
  const rows=Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0'),key=year+mm,cur=monthly[key]||{qty:0,value:0,receipts:new Set()},prev=monthly[year+String(i).padStart(2,'0')]||null,ly=monthly[prevYear+mm]||null;const growth=(v,b)=>b&&b>0?(v-b)/b*100:null;return{mm,key,cur,prev,ly,momQ:growth(cur.qty,prev&&prev.qty),momV:growth(cur.value,prev&&prev.value),lyQ:growth(cur.qty,ly&&ly.qty),lyV:growth(cur.value,ly&&ly.value)}});
  const peakQ=[...rows].filter(x=>x.cur.qty>0).sort((a,b)=>b.cur.qty-a.cur.qty)[0],peakV=[...rows].filter(x=>x.cur.value>0).sort((a,b)=>b.cur.value-a.cur.value)[0];
  const data=yearRows.filter(x=>!q||String(x.salesName||'').toLowerCase().includes(q)||String(x.salesCode||'').toLowerCase().includes(q)||String(x.receipt||'').toLowerCase().includes(q)||String(x.item||'').toLowerCase().includes(q));
  const groups={};
  data.forEach(x=>{const key=String(x.salesCode||x.salesName||'UNKNOWN');const g=groups[key]||(groups[key]={name:x.salesName||x.salesCode||'Tidak teridentifikasi',code:x.salesCode||'-',qty:0,value:0,receipts:new Set()});g.qty+=Number(x.qty)||0;g.value+=Number(x.value)||0;if(x.receipt)g.receipts.add(x.receipt)});
- const ranked=Object.values(groups).sort((a,b)=>b.qty-a.qty||b.value-a.value);
+ const ranked=Object.values(groups).sort((a,b)=>b.value-a.value||b.qty-a.qty||a.name.localeCompare(b.name));
  const totalQty=yearRows.reduce((a,x)=>a+(Number(x.qty)||0),0),totalValue=yearRows.reduce((a,x)=>a+(Number(x.value)||0),0),totalReceipt=new Set(yearRows.map(x=>x.receipt).filter(Boolean)).size;
  const brandGroups={};yearRows.forEach(x=>{const b=x.masterBrand||'BCA / MITRA10 PROTECTION';const g=brandGroups[b]||(brandGroups[b]={qty:0,value:0,receipts:new Set()});g.qty+=Number(x.qty)||0;g.value+=Number(x.value)||0;if(x.receipt)g.receipts.add(x.receipt)});
  const opts=years.map(y=>'<option value="'+y+'" '+(y===year?'selected':'')+'>'+y+'</option>').join('');
