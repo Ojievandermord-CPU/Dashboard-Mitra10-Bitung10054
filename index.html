@@ -853,8 +853,12 @@ async function upl(files){
   }
   if(!j||!Array.isArray(j.members)||!j.members.length||!Array.isArray(j.daily)||!j.daily.length||!j.asof||!Number.isFinite(+j.store))throw new Error('Hasil pengolahan tidak lengkap.');
   if(j.salesRows&&SR&&j.salesRows!==SR.length-1)throw new Error('Validasi jumlah transaksi gagal.');
+  // Backward compatibility for JSON uploads; Excel uploads always generate this array.
+  if(!Array.isArray(j.protection))j.protection=[];
   await BE.saveData(j);
-  D=j;prep();
+  // Replace every in-memory dashboard source immediately after the persisted snapshot succeeds.
+  // BASE_D is the source used by period filters and several historical/derived views.
+  D=j;BASE_D=JSON.parse(JSON.stringify(j));prep();
   S.up={at:new Date().toISOString(),by:S.user.name};
   let synced=true;
   try{await BE.setting('last_upload',S.up)}catch(syncErr){synced=false;console.error('Data tersimpan, tetapi notifikasi sinkronisasi gagal:',syncErr)}
