@@ -892,13 +892,13 @@ function renderFuEffectiveness(){
 }
 function fuHistoryMonthKey(x){
  const raw=String(x.month||'').replace(/[^0-9]/g,'');
- if(/^\\d{6}$/.test(raw))return raw;
+ if(/^[0-9]{6}$/.test(raw))return raw;
  const d=String(x.fu_date||x.fu_at||x.at||'').slice(0,10);
- return /^\\d{4}-\\d{2}/.test(d)?d.slice(0,4)+d.slice(5,7):'';
+ return /^[0-9]{4}-[0-9]{2}/.test(d)?d.slice(0,4)+d.slice(5,7):'';
 }
 function fuHistoryDateKey(x){
  const d=String(x.fu_date||x.fu_at||x.at||'').slice(0,10);
- if(/^\\d{4}-\\d{2}-\\d{2}$/.test(d))return Number(d.replace(/-/g,''));
+ if(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d))return Number(d.replace(/-/g,''));
  const t=new Date(x.fu_at||x.at||'');
  return Number.isFinite(t.getTime())?isoY(t):0;
 }
@@ -921,7 +921,7 @@ function renderFuSalesHistory(){
  all.forEach((f,i)=>{
   const no=String(f.member_no||'');const date=fuHistoryDateKey(f);
   if(!no||!date)return;
-  (byMember[no]=byMember[no]||[]).push({...f,_date:date,_key:String(f.id||f.at||f.fu_at||'')+'|'+no+'|'+String(f.fu_email||f.fu_by||i)});
+  (byMember[no]=byMember[no]||[]).push({...f,_date:date,_key:String(f.id||f.at||f.fu_at||'')+'|'+no+'|'+String(f.fu_email||f.fu_by||'')});
  });
  Object.values(byMember).forEach(a=>a.sort((x,y)=>x._date-y._date));
  const assigned={};
@@ -944,11 +944,10 @@ function renderFuSalesHistory(){
   .sort((a,b)=>b.fu-a.fu||b.invoice-a.invoice||b.value-a.value);
  const byInvoice=[...rows].sort((a,b)=>b.invoice-a.invoice||b.value-a.value||b.fu-a.fu);
  const topFU=rows[0],topInvoice=byInvoice[0],totalFU=records.length,totalCustomers=new Set(records.map(x=>x.member_no).filter(Boolean)).size;
- const totalInvoices=new Set(Object.values(assigned).flat().filter(inv=>records.some(f=>{
-  const k=String(f.id||f.at||f.fu_at||'')+'|'+String(f.member_no||'')+'|'+String(f.fu_email||f.fu_by||'');
-  return (assigned[k]||[]).some(x=>x.member_no===inv.member_no&&x.receipt===inv.receipt);
- })).map(x=>x.member_no+'|'+x.receipt));
- const totalValue=rows.reduce((s,x)=>s+x.value,0);
+ const selectedInvoices=new Map();
+ records.forEach(f=>{const k=String(f.id||f.at||f.fu_at||'')+'|'+String(f.member_no||'')+'|'+String(f.fu_email||f.fu_by||'');(assigned[k]||[]).forEach(inv=>selectedInvoices.set(inv.member_no+'|'+inv.receipt,inv))});
+ const totalInvoices=selectedInvoices.size;
+ const totalValue=[...selectedInvoices.values()].reduce((s,x)=>s+x.value,0);
  const monthLabel=selected.length===6?MON[+selected.slice(4)-1]+' '+selected.slice(0,4):selected;
  const options=months.map(m=>'<option value="'+m+'" '+(m===selected?'selected':'')+'>'+MON[+m.slice(4)-1]+' '+m.slice(0,4)+'</option>').join('');
  const card=(label,value,sub)=>'<div class="card"><small class="mu">'+label+'</small><div style="font-size:24px;font-weight:800;margin:5px 0">'+value+'</div><small class="mu">'+sub+'</small></div>';
