@@ -1019,7 +1019,7 @@ function renderFuSalesHistory(){
   });
  });
  const picRows=Object.values(invoiceGroups).map(g=>({name:g.name,customers:g.customers.size,invoice:g.invoices,value:g.value}))
-  .sort((a,b)=>b.invoice-a.invoice||b.value-a.value);
+  .sort((a,b)=>b.value-a.value||b.invoice-a.invoice);
  const topFU=fuRows[0],topInvoice=picRows[0],totalFU=records.length;
  const totalCustomers=new Set(records.map(x=>x.member_no).filter(Boolean)).size;
  const totalInvoices=selectedInvoices.size,totalValue=[...selectedInvoices.values()].reduce((sum,x)=>sum+x.value,0);
