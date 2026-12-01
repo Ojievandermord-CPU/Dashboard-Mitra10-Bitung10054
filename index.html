@@ -763,7 +763,16 @@ V.protection=()=>{
  const opts=years.map(y=>'<option value="'+y+'" '+(y===year?'selected':'')+'>'+y+'</option>').join('');
  const card=(label,value,sub)=>'<div class="card"><small class="mu">'+label+'</small><div style="font-size:24px;font-weight:800;margin:5px 0">'+value+'</div><small class="mu">'+sub+'</small></div>';
  const pct=v=>v==null?'<span class="mu">—</span>':'<b style="color:'+(v<0?'#dc3545':'#159b68')+'">'+(v>0?'+':'')+v.toFixed(1)+'%</b>';
- const salesRows=ranked.map((x,i)=>[i+1,esc(x.name),esc(x.code),x.qty.toLocaleString('id-ID'),rp(x.value)]);
+ const monthOptions=Array.from({length:12},(_,i)=>{const m=String(i+1).padStart(2,'0');return '<option value="'+m+'" '+(m===selectedMonth?'selected':'')+'>'+MON[i]+'</option>'}).join('');
+ const selectedMonth=String(window.protectionMonth||String(TODAY).slice(4,6)||'01').padStart(2,'0');
+ const rankGroups=(source)=>{const g={};source.forEach(x=>{const key=String(x.salesCode||x.salesName||'UNKNOWN'),v=g[key]||(g[key]={name:x.salesName||x.salesCode||'Tidak teridentifikasi',code:x.salesCode||'-',qty:0,value:0});v.qty+=Number(x.qty)||0;v.value+=Number(x.value)||0});return Object.values(g)};
+ const mtdGroups=rankGroups(yearRows.filter(x=>String(x.ymd||'').slice(4,6)===selectedMonth));
+ const ytdGroups=rankGroups(yearRows.filter(x=>String(x.ymd||'').slice(4,6)<=selectedMonth));
+ const rankByValue=(a,b)=>b.value-a.value||b.qty-a.qty||a.name.localeCompare(b.name);
+ const mtdRank={};[...mtdGroups].sort(rankByValue).forEach((x,i)=>mtdRank[x.code]=i+1);
+ const ytdRank={};[...ytdGroups].sort(rankByValue).forEach((x,i)=>ytdRank[x.code]=i+1);
+ const rankingKeys=new Set([...mtdGroups,...ytdGroups].map(x=>x.code));
+ const salesRows=[...rankingKeys].map(code=>{const m=mtdGroups.find(x=>x.code===code)||{qty:0,value:0},y=ytdGroups.find(x=>x.code===code)||{qty:0,value:0};return{code,name:m.name!=='Tidak teridentifikasi'?m.name:(y.name||'-'),m,y,rm:mtdRank[code]||'-',ry:ytdRank[code]||'-'}}).sort((a,b)=>(a.rm==='-'?9999:a.rm)-(b.rm==='-'?9999:b.rm)||(a.ry==='-'?9999:a.ry)-(b.ry==='-'?9999:b.ry)).map(x=>[x.rm,x.ry,esc(x.name),esc(x.code),x.m.qty.toLocaleString('id-ID'),rp(x.m.value),x.y.qty.toLocaleString('id-ID'),rp(x.y.value)]);
  const detailRows=[...data].sort((a,b)=>b.ymd-a.ymd).map(x=>[fd(x.ymd),esc(x.salesName||'-'),esc(x.salesCode||'-'),esc(x.item||'-'),esc(x.receipt||'-'),x.qty.toLocaleString('id-ID'),rp(x.value)]);
  const productRows=Object.entries(productGroups).sort((a,b)=>b[1].qty-a[1].qty||b[1].value-a[1].value).map(([b,g],i)=>[i+1,esc(b),g.qty.toLocaleString('id-ID'),rp(g.value)]);
  const monthlyRows=rows.map(x=>[MON[+x.mm-1],x.cur.qty.toLocaleString('id-ID'),rp(x.cur.value),pct(x.momQ),pct(x.momV),pct(x.lyQ),pct(x.lyV)]);
@@ -774,7 +783,7 @@ V.protection=()=>{
  '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Grafik Qty Proteksi · '+year+' vs '+prevYear+'</h3><div style="height:280px"><canvas id="protectionQtyChart"></canvas></div></div><div class="card"><h3>Grafik Value Proteksi · '+year+' vs '+prevYear+'</h3><div style="height:280px"><canvas id="protectionValueChart"></canvas></div></div></div>'+
  '<div class="card" style="margin-top:12px"><h3>📊 Rekap Penjualan Proteksi Bulanan & Growth</h3>'+tbl(["Bulan","Qty","Value","Growth Qty MoM","Growth Value MoM","Growth Qty vs LY","Growth Value vs LY"],monthlyRows,"460px")+'</div>'+
  '<div class="card" style="margin-top:12px"><h3>🏆 Produk Proteksi Terlaris (berdasarkan Qty)</h3>'+tbl(["Rank","Nama Produk Proteksi","Qty Proteksi","Value Proteksi"],productRows,"320px")+'</div>'+
- '<div class="card" style="margin-top:12px"><h3>🏆 Ranking Semua Sales</h3>'+tbl(["Rank","Nama Salper","Kode Sales","Qty Proteksi","Value Proteksi"],salesRows,"420px")+'</div>'+
+ '<div class="card" style="margin-top:12px"><h3>🏆 Ranking Semua Sales · '+MON[Number(selectedMonth)-1]+' '+year+'</h3><div class="flt"><label style="font-weight:700">Pilih Bulan Ranking&nbsp; <select onchange="window.protectionMonth=this.value;render()">'+monthOptions+'</select></label><span class="mu">MTD = bulan terpilih · YTD = Januari sampai bulan terpilih. Ranking diurutkan berdasarkan Value Proteksi tertinggi.</span></div>'+tbl(["Rank MTD","Rank YTD","Nama Salper","Kode Sales","Qty MTD","Value MTD","Qty YTD","Value YTD"],salesRows,"520px")+'</div>'+
  '<div class="card" style="margin-top:12px"><h3>🧾 Semua Penjualan Proteksi</h3>'+tbl(["Tanggal","Nama Salper","Kode Sales","Nama Produk Proteksi","Receipt","Qty","Value"],detailRows,"620px")+'</div>'+
  (!all.length?'<p class="no" style="margin-top:10px">Dataset terakhir diunggah sebelum kolom Proteksi ditambahkan, sehingga rincian proteksi belum ikut tersimpan. File Excel sumber berisi data proteksi; unggah ulang kedua file sumber agar dashboard membangun ulang data ini.</p>':'');
 };
