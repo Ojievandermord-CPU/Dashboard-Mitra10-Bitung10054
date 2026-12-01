@@ -956,6 +956,16 @@ function fuHistoryDateKey(x){
  const t=new Date(x.fu_at||x.at||'');
  return Number.isFinite(t.getTime())?isoY(t):0;
 }
+function showFuPicCustomers(i){
+ const x=(window.fuPicCustomerData||{})[i];if(!x)return toast('Rincian customer tidak ditemukan','bad');
+ const rows=x.customers.map((c,j)=>[j+1,esc(c.name),esc(c.member_no),c.invoice,rp(c.value)]);
+ modal('<h2>👥 Customer hasil FU — '+esc(x.pic)+'</h2><p class="mu">Daftar customer yang transaksinya teratribusi ke FU pada periode terpilih.</p><div class="grid">'+
+ '<div class="card"><small class="mu">Customer kembali</small><div class="v">'+x.customers.length+'</div></div>'+
+ '<div class="card"><small class="mu">Total invoice</small><div class="v">'+x.invoice+'</div></div>'+
+ '<div class="card"><small class="mu">Value hasil FU</small><div class="v">'+rp(x.value)+'</div></div></div>'+
+ '<div class="card" style="margin-top:12px">'+tbl(['No','Nama Customer','No. Member','Invoice','Value'],rows,'65vh')+'</div>'+
+ '<div style="text-align:right;margin-top:12px"><button class="b x" onclick="closeM()">Tutup</button></div>');
+}
 function renderFuSalesHistory(){
  const box=$('fuSalesHistoryPanel');if(!box||!isEd())return;
  const all=Array.isArray(S.fuHistory)?S.fuHistory:[];
@@ -1014,12 +1024,15 @@ function renderFuSalesHistory(){
    const ik=inv.member_no+'|'+inv.receipt;
    if(selectedInvoices.has(ik))return;
    selectedInvoices.set(ik,inv);
-   const g=invoiceGroups[inv.pic]||(invoiceGroups[inv.pic]={name:inv.pic,customers:new Set(),invoices:0,value:0});
-   g.customers.add(inv.member_no);g.invoices++;g.value+=inv.value;
+   const g=invoiceGroups[inv.pic]||(invoiceGroups[inv.pic]={name:inv.pic,customers:{},invoices:0,value:0});
+   const c=g.customers[inv.member_no]||(g.customers[inv.member_no]={member_no:inv.member_no,name:(members.find(m=>String(m.n)===String(inv.member_no))||{}).nm||'Nama customer tidak tersedia',invoice:0,value:0});
+   c.invoice++;c.value+=inv.value;g.invoices++;g.value+=inv.value;
   });
  });
- const picRows=Object.values(invoiceGroups).map(g=>({name:g.name,customers:g.customers.size,invoice:g.invoices,value:g.value}))
+ const picRows=Object.values(invoiceGroups).map(g=>({name:g.name,customers:Object.keys(g.customers).length,invoice:g.invoices,value:g.value,customerList:Object.values(g.customers).sort((a,b)=>b.value-a.value)}))
   .sort((a,b)=>b.value-a.value||b.invoice-a.invoice);
+ window.fuPicCustomerData={};
+ picRows.forEach((g,i)=>window.fuPicCustomerData[i]={pic:g.name,customers:g.customerList,invoice:g.invoice,value:g.value});
  const topFU=fuRows[0],topInvoice=picRows[0],totalFU=records.length;
  const totalCustomers=new Set(records.map(x=>x.member_no).filter(Boolean)).size;
  const totalInvoices=selectedInvoices.size,totalValue=[...selectedInvoices.values()].reduce((sum,x)=>sum+x.value,0);
@@ -1048,7 +1061,7 @@ function renderFuSalesHistory(){
  const options=months.map(m=>'<option value="'+m+'" '+(m===selected?'selected':'')+'>'+MON[+m.slice(4)-1]+' '+m.slice(0,4)+'</option>').join('');
  const card=(label,value,sub)=>'<div class="card"><small class="mu">'+label+'</small><div style="font-size:24px;font-weight:800;margin:5px 0">'+value+'</div><small class="mu">'+sub+'</small></div>';
  const fuDetail=fuRows.map((x,i)=>[i+1,esc(x.name),x.fu,x.customers]);
- const picDetail=picRows.map((x,i)=>[i===0?'🏆 '+(i+1):i+1,esc(x.name),x.customers,x.invoice,rp(x.value)]);
+ const picDetail=picRows.map((x,i)=>[i===0?'🏆 '+(i+1):i+1,'<button class="lnk" onclick="showFuPicCustomers('+i+')">'+esc(x.name)+'</button>',x.customers,x.invoice,rp(x.value)]);
  box.innerHTML='<h3>📅 Riwayat FU & Transaksi Hasil FU</h3>'+
  '<p class="mu">Invoice dilacak dari Sales Detail Excel berdasarkan nomor member, tanggal transaksi, nomor invoice, nilai, dan PIC Sales pada invoice.</p>'+
  '<div class="flt"><label style="font-weight:700">Bulan riwayat&nbsp; <select id="fuSalesMonthSelect" onchange="window.fuSalesMonth=this.value;renderFuSalesHistory()">'+options+'</select></label><span class="mu">Periode: '+esc(monthLabel)+'</span></div>'+
