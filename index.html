@@ -162,7 +162,7 @@ const addD=(y,n)=>{y=String(y);const d=new Date(+y.slice(0,4),+y.slice(4,6)-1,+y
 const diffD=(a,b)=>{const p=s=>{s=String(s);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))};return Math.round((p(b)-p(a))/864e5)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isEd=()=>S.user&&(S.user.role==='owner'||S.user.role==='editor');const isOw=()=>S.user&&S.user.role==='owner';
-const DEF_SCRIPT='Halo Bapak/Ibu {nama} 😊\n\nSaya {sales} dari Mitra10 Bitung Cikupa.\n\nKami ingin menyapa sekaligus memastikan pengalaman berbelanja Bapak/Ibu di Mitra10 Bitung Cikupa berjalan dengan baik dan menyenangkan.\n\nApabila ada pertanyaan, kendala, maupun hal yang membutuhkan bantuan, jangan ragu untuk menghubungi kami. Kami siap membantu.\n\nTerima kasih atas kepercayaan Bapak/Ibu kepada Mitra10 Bitung Cikupa.\n\nSalam hangat,\n{sales}\nMitra10 Bitung Cikupa.';
+const DEF_SCRIPT='Halo Bapak/Ibu {nama} 👋\n\nTerima kasih sudah berbelanja di Mitra10 Bitung Cikupa. Saya {sales}, ingin memastikan barang yang Bapak/Ibu beli ({item}) sudah diterima dengan baik dan sesuai kebutuhan.\n\nJika ada kendala atau butuh material lainnya, kami siap membantu.\n\nSalam hangat,\nMitra10 Bitung Cikupa.';
 let charts=[];const mk=(id,cfg)=>{const c=$(id);if(!c)return;if(typeof Chart==='undefined'){c.parentNode.innerHTML='<p class="mu">Grafik tidak termuat (butuh internet untuk Chart.js).</p>';return}
 const lightChart={responsive:true,maintainAspectRatio:false,animation:{duration:850,easing:'easeOutQuart'},layout:{padding:8},plugins:{legend:{position:'bottom',labels:{color:'#24364b',usePointStyle:true,pointStyle:'circle',padding:16,font:{size:11,weight:'600'}}},tooltip:{backgroundColor:'#10243e',titleColor:'#fff',bodyColor:'#eaf3ff',padding:12,cornerRadius:10,displayColors:true}},interaction:{intersect:false,mode:'index'}};
 cfg.options=Object.assign(lightChart,cfg.options||{});cfg.options.plugins=Object.assign({},lightChart.plugins,cfg.options.plugins||{});cfg.options.plugins.legend=Object.assign({},lightChart.plugins.legend,cfg.options.plugins.legend||{});cfg.options.plugins.tooltip=Object.assign({},lightChart.plugins.tooltip,cfg.options.plugins.tooltip||{});
@@ -486,7 +486,7 @@ async function confirmFU(n,kind){const m=MM[n];if(!m)return;const note=prompt('R
 
 /* ---------- script WA (PIC otomatis), promo, monitoring, proteksi ---------- */
 function script(m){const P=S.promo||{},base=S.tmp!=null?S.tmp:S.script;
- let s=base.replace(/{nama}/g,m.nm).replace(/{item}/g,'').replace(/{sales}/g,m.pn).replace(/{pic}/g,m.pn).replace(/{pdd}/g,'-').replace(/{promo}/g,P.on&&P.text?P.text:'').replace(/{gambar}/g,P.on&&P.url?P.url:'');
+ const itemNames=(m.it||[]).map(i=>String(i[0]||'').trim()).filter(Boolean);const itemText=itemNames.length?itemNames.join(', '):'barang yang dibeli';\n let s=base.replace(/{nama}/g,m.nm).replace(/{item}/g,itemText).replace(/{sales}/g,m.pn).replace(/{pic}/g,m.pn).replace(/{pdd}/g,'-').replace(/{promo}/g,P.on&&P.text?P.text:'').replace(/{gambar}/g,P.on&&P.url?P.url:'');
  if(P.on&&P.text&&!/{promo}/.test(base))s+='\n\n🎁 '+P.text;if(P.on&&P.url&&!/{gambar}/.test(base))s+='\n'+P.url;return s}
 function promoBar(){const P=S.promo||{};return P.on&&P.text?'<div class="mq"><span>🎁 '+esc(P.text)+' &nbsp;&nbsp;&nbsp;&nbsp; 🎁 '+esc(P.text)+'</span></div>':''}
 function tmpScript(){S.tmp=$('sc').value;toast('Script sementara dipakai (tidak tersimpan)');render(true)}
