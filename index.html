@@ -763,8 +763,8 @@ V.protection=()=>{
  const opts=years.map(y=>'<option value="'+y+'" '+(y===year?'selected':'')+'>'+y+'</option>').join('');
  const card=(label,value,sub)=>'<div class="card"><small class="mu">'+label+'</small><div style="font-size:24px;font-weight:800;margin:5px 0">'+value+'</div><small class="mu">'+sub+'</small></div>';
  const pct=v=>v==null?'<span class="mu">—</span>':'<b style="color:'+(v<0?'#dc3545':'#159b68')+'">'+(v>0?'+':'')+v.toFixed(1)+'%</b>';
- const monthOptions=Array.from({length:12},(_,i)=>{const m=String(i+1).padStart(2,'0');return '<option value="'+m+'" '+(m===selectedMonth?'selected':'')+'>'+MON[i]+'</option>'}).join('');
  const selectedMonth=String(window.protectionMonth||String(TODAY).slice(4,6)||'01').padStart(2,'0');
+ const monthOptions=Array.from({length:12},(_,i)=>{const m=String(i+1).padStart(2,'0');return '<option value="'+m+'" '+(m===selectedMonth?'selected':'')+'>'+MON[i]+'</option>'}).join('');
  const rankGroups=(source)=>{const g={};source.forEach(x=>{const key=String(x.salesCode||x.salesName||'UNKNOWN'),v=g[key]||(g[key]={name:x.salesName||x.salesCode||'Tidak teridentifikasi',code:x.salesCode||'-',qty:0,value:0});v.qty+=Number(x.qty)||0;v.value+=Number(x.value)||0});return Object.values(g)};
  const mtdGroups=rankGroups(yearRows.filter(x=>String(x.ymd||'').slice(4,6)===selectedMonth));
  const ytdGroups=rankGroups(yearRows.filter(x=>String(x.ymd||'').slice(4,6)<=selectedMonth));
