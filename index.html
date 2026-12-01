@@ -121,7 +121,7 @@ input,select,textarea{border-color:#d3e0ef!important;color:#1c3652!important;bor
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.19-20261201';
+const APP_BUILD='v9.20-20261201';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -658,6 +658,15 @@ AFTER.home=()=>{mk('c1',{type:'bar',data:{labels:MON,datasets:[{label:'Sales',da
  const d=D.daily.slice(-60);mk('c2',{type:'line',data:{labels:d.map(x=>fd(x[0]).slice(0,5)),datasets:[{label:'Sales harian (60 hari terakhir)',data:d.map(x=>x[1]),borderColor:'#ff6a13',backgroundColor:'#ff6a1333',fill:true,tension:.3}]}});
  const tp=Object.values(PICS).sort((a,b)=>b.ms.length-a.ms.length).slice(0,8);mk('c3',{type:'bar',data:{labels:tp.map(p=>p.n),datasets:[{label:'Jumlah member',data:tp.map(p=>p.ms.length),backgroundColor:'#22c55e'}]},options:{indexAxis:'y',onClick:(e,a)=>a.length&&go('member',{pic:tp[a[0].index].id}),plugins:{legend:{display:false}}}});
  const c={A:0,B:0,C:0,D:0};D.members.filter(fuOf).forEach(m=>c[m.cl]++);mk('c4',{type:'doughnut',data:{labels:Object.keys(c).map(k=>'Class '+k),datasets:[{data:Object.values(c),backgroundColor:['#22c55e','#2f7bff','#facc15','#ef4444']}]}})};
+AFTER.protection=()=>{
+ const all=Array.isArray((BASE_D||D).protection)?(BASE_D||D).protection:[];
+ const year=String(window.protectionYear||String(TODAY).slice(0,4)),prev=String(Number(year)-1);
+ const sum=(y,m,k)=>all.filter(x=>String(x.ymd||'').slice(0,6)===y+String(m).padStart(2,'0')).reduce((a,x)=>a+(Number(x[k])||0),0);
+ const labels=MON;
+ mk('protectionQtyChart',{type:'line',data:{labels,datasets:[{label:year+' Qty',data:labels.map((_,i)=>sum(year,i+1,'qty')),borderColor:'#1769d2',backgroundColor:'#1769d222',fill:true},{label:prev+' Qty',data:labels.map((_,i)=>sum(prev,i+1,'qty')),borderColor:'#94a3b8',borderDash:[6,4],backgroundColor:'transparent',fill:false}]},options:{scales:{y:{beginAtZero:true}}}});
+ mk('protectionValueChart',{type:'line',data:{labels,datasets:[{label:year+' Value',data:labels.map((_,i)=>sum(year,i+1,'value')),borderColor:'#159b68',backgroundColor:'#159b6822',fill:true},{label:prev+' Value',data:labels.map((_,i)=>sum(prev,i+1,'value')),borderColor:'#f59e0b',borderDash:[6,4],backgroundColor:'transparent',fill:false}]},options:{scales:{y:{beginAtZero:true,ticks:{callback:v=>'Rp '+Number(v).toLocaleString('id-ID')}}}}});
+};
+
 function monthM(i){const k=String(MKY()+String(i+1).padStart(2,'0')),d=D.daily.filter(x=>String(x[0]).startsWith(k)).sort((a,b)=>b[1]-a[1]);
  modal(`<h2>${MON[i]} · ${rp(D.mon[i])}</h2><p class="mu">Hari tertinggi: <b>${d[0]?fd(d[0][0])+' ('+rp(d[0][1])+')':'-'}</b></p>${tbl(['Tanggal','Sales'],d.map(x=>[fd(x[0]),rp(x[1])]),'420px')}`)}
 const MKY=()=>String(D.asof).slice(0,4);
@@ -727,30 +736,41 @@ V.belum=()=>{const one=D.members.filter(m=>m.tc==1);return `<h2>Member Belum Tra
 /* ---------- BISPRO ---------- */
 V.protection=()=>{
  const all=Array.isArray((BASE_D||D).protection)?(BASE_D||D).protection:[];
- const months=[...new Set(all.map(x=>String(x.ymd||'').slice(0,6)).filter(x=>/^\\d{6}$/.test(x)))].sort();
- let month=window.protectionMonth||months[months.length-1]||MK;
- if(months.length&&!months.includes(month))month=months[months.length-1];
- window.protectionMonth=month;
+ const years=[...new Set(all.map(x=>String(x.ymd||'').slice(0,4)).filter(x=>/^\\d{4}$/.test(x)))].sort();
+ let year=String(window.protectionYear||years[years.length-1]||String(TODAY).slice(0,4));
+ if(years.length&&!years.includes(year))year=years[years.length-1];
+ window.protectionYear=year;
+ const yearRows=all.filter(x=>String(x.ymd||'').slice(0,4)===year);
  const q=String(window.protectionSearch||'').trim().toLowerCase();
- const data=all.filter(x=>String(x.ymd||'').slice(0,6)===month&&(!q||String(x.salesName||'').toLowerCase().includes(q)||String(x.salesCode||'').toLowerCase().includes(q)||String(x.receipt||'').toLowerCase().includes(q)||String(x.item||'').toLowerCase().includes(q)));
+ const monthKey=x=>String(x.ymd||'').slice(0,6);
+ const monthly={};
+ all.forEach(x=>{const k=monthKey(x);if(!/^\\d{6}$/.test(k))return;const g=monthly[k]||(monthly[k]={qty:0,value:0,receipts:new Set()});g.qty+=Number(x.qty)||0;g.value+=Number(x.value)||0;if(x.receipt)g.receipts.add(x.receipt)});
+ const prevYear=String(Number(year)-1);
+ const rows=Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0'),key=year+mm,cur=monthly[key]||{qty:0,value:0,receipts:new Set()},prev=monthly[year+String(i).padStart(2,'0')]||null,ly=monthly[prevYear+mm]||null;const growth=(v,b)=>b&&b>0?(v-b)/b*100:null;return{mm,key,cur,prev,ly,momQ:growth(cur.qty,prev&&prev.qty),momV:growth(cur.value,prev&&prev.value),lyQ:growth(cur.qty,ly&&ly.qty),lyV:growth(cur.value,ly&&ly.value)}});
+ const peakQ=[...rows].filter(x=>x.cur.qty>0).sort((a,b)=>b.cur.qty-a.cur.qty)[0],peakV=[...rows].filter(x=>x.cur.value>0).sort((a,b)=>b.cur.value-a.cur.value)[0];
+ const data=yearRows.filter(x=>!q||String(x.salesName||'').toLowerCase().includes(q)||String(x.salesCode||'').toLowerCase().includes(q)||String(x.receipt||'').toLowerCase().includes(q)||String(x.item||'').toLowerCase().includes(q));
  const groups={};
  data.forEach(x=>{const key=String(x.salesCode||x.salesName||'UNKNOWN');const g=groups[key]||(groups[key]={name:x.salesName||x.salesCode||'Tidak teridentifikasi',code:x.salesCode||'-',qty:0,value:0,receipts:new Set()});g.qty+=Number(x.qty)||0;g.value+=Number(x.value)||0;if(x.receipt)g.receipts.add(x.receipt)});
  const ranked=Object.values(groups).sort((a,b)=>b.qty-a.qty||b.value-a.value);
- const totalQty=data.reduce((a,x)=>a+(Number(x.qty)||0),0),totalValue=data.reduce((a,x)=>a+(Number(x.value)||0),0),totalReceipt=new Set(data.map(x=>x.receipt).filter(Boolean)).size;
- const brandGroups={};data.forEach(x=>{const b=x.masterBrand||'BCA / MITRA10 PROTECTION';const g=brandGroups[b]||(brandGroups[b]={qty:0,value:0,receipts:new Set()});g.qty+=Number(x.qty)||0;g.value+=Number(x.value)||0;if(x.receipt)g.receipts.add(x.receipt)});
- const opts=months.map(m=>'<option value="'+m+'" '+(m===month?'selected':'')+'>'+MON[+m.slice(4)-1]+' '+m.slice(0,4)+'</option>').join('');
+ const totalQty=yearRows.reduce((a,x)=>a+(Number(x.qty)||0),0),totalValue=yearRows.reduce((a,x)=>a+(Number(x.value)||0),0),totalReceipt=new Set(yearRows.map(x=>x.receipt).filter(Boolean)).size;
+ const brandGroups={};yearRows.forEach(x=>{const b=x.masterBrand||'BCA / MITRA10 PROTECTION';const g=brandGroups[b]||(brandGroups[b]={qty:0,value:0,receipts:new Set()});g.qty+=Number(x.qty)||0;g.value+=Number(x.value)||0;if(x.receipt)g.receipts.add(x.receipt)});
+ const opts=years.map(y=>'<option value="'+y+'" '+(y===year?'selected':'')+'>'+y+'</option>').join('');
  const card=(label,value,sub)=>'<div class="card"><small class="mu">'+label+'</small><div style="font-size:24px;font-weight:800;margin:5px 0">'+value+'</div><small class="mu">'+sub+'</small></div>';
+ const pct=v=>v==null?'<span class="mu">—</span>':'<b style="color:'+(v<0?'#dc3545':'#159b68')+'">'+(v>0?'+':'')+v.toFixed(1)+'%</b>';
  const salesRows=ranked.map((x,i)=>[i+1,esc(x.name),esc(x.code),x.qty.toLocaleString('id-ID'),rp(x.value),x.receipts.size]);
  const detailRows=[...data].sort((a,b)=>b.ymd-a.ymd).map(x=>[fd(x.ymd),esc(x.salesName||'-'),esc(x.salesCode||'-'),esc(x.masterBrand||'-'),esc(x.item||'-'),esc(x.receipt||'-'),x.qty.toLocaleString('id-ID'),rp(x.value)]);
  const brandRows=Object.entries(brandGroups).map(([b,g])=>[esc(b),g.qty.toLocaleString('id-ID'),rp(g.value),g.receipts.size]);
- return '<h2>🛡️ Monitoring Proteksi</h2><p class="mu">Sumber: seluruh baris Sales Detail Excel dengan kategori Protection / master brand BCA – Mitra10 Protection. Qty dan value ditampilkan positif.</p>'+
- '<div class="flt"><label style="font-weight:700">Periode bulan&nbsp; <select onchange="window.protectionMonth=this.value;render()">'+opts+'</select></label><input type="search" placeholder="Cari nama sales / kode / invoice / produk" value="'+esc(q)+'" oninput="window.protectionSearch=this.value;render()"></div>'+
- '<div class="grid">'+card("Qty Proteksi",totalQty.toLocaleString("id-ID"),"Unit / polis pada bulan terpilih")+card("Value Proteksi",rp(totalValue),"Amount Exclude Sales")+card("Invoice Proteksi",totalReceipt,"Nomor receipt unik")+card("Jumlah Salper",ranked.length,"Sales yang menjual proteksi")+'</div>'+
- '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>🏆 Sales Tertinggi</h3><div style="font-size:21px;font-weight:800">'+(ranked[0]?esc(ranked[0].name):'-')+'</div><p class="mu">'+(ranked[0]?ranked[0].qty.toLocaleString("id-ID")+' qty · '+rp(ranked[0].value):'Belum ada penjualan')+'</p></div><div class="card"><h3>📉 Sales Terendah</h3><div style="font-size:21px;font-weight:800">'+(ranked.length?esc(ranked[ranked.length-1].name):'-')+'</div><p class="mu">'+(ranked.length?ranked[ranked.length-1].qty.toLocaleString("id-ID")+' qty · '+rp(ranked[ranked.length-1].value):'Belum ada penjualan')+'</p></div></div>'+
+ const monthlyRows=rows.map(x=>[MON[+x.mm-1],x.cur.qty.toLocaleString('id-ID'),rp(x.cur.value),pct(x.momQ),pct(x.momV),pct(x.lyQ),pct(x.lyV)]);
+ return '<h2>🛡️ Monitoring Proteksi</h2><p class="mu">Rekap berdasarkan Sales Detail Excel. Growth MoM dibanding bulan sebelumnya, Growth vs LY dibanding bulan yang sama tahun lalu. Angka minus ditandai merah; tanda — berarti data pembanding tidak tersedia.</p>'+
+ '<div class="flt"><label style="font-weight:700">Tahun&nbsp; <select onchange="window.protectionYear=this.value;render()">'+opts+'</select></label><input type="search" placeholder="Cari nama sales / kode / invoice / produk" value="'+esc(q)+'" oninput="window.protectionSearch=this.value;render()"></div>'+
+ '<div class="grid">'+card("Total Qty Proteksi",totalQty.toLocaleString("id-ID"),"Tahun "+year)+card("Total Value Proteksi",rp(totalValue),"Tahun "+year)+card("Invoice Proteksi",totalReceipt,"Receipt unik")+card("Salper Menjual",ranked.length,"Sales yang menjual proteksi")+'</div>'+
+ '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>🏆 Bulan Qty Tertinggi</h3><div style="font-size:21px;font-weight:800">'+(peakQ?MON[+peakQ.mm-1]+' '+year:'-')+'</div><p class="mu">'+(peakQ?peakQ.cur.qty.toLocaleString("id-ID")+' Qty':'Belum ada data')+'</p></div><div class="card"><h3>💰 Bulan Value Tertinggi</h3><div style="font-size:21px;font-weight:800">'+(peakV?MON[+peakV.mm-1]+' '+year:'-')+'</div><p class="mu">'+(peakV?rp(peakV.cur.value):'Belum ada data')+'</p></div></div>'+
+ '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Grafik Qty Proteksi · '+year+' vs '+prevYear+'</h3><div style="height:280px"><canvas id="protectionQtyChart"></canvas></div></div><div class="card"><h3>Grafik Value Proteksi · '+year+' vs '+prevYear+'</h3><div style="height:280px"><canvas id="protectionValueChart"></canvas></div></div></div>'+
+ '<div class="card" style="margin-top:12px"><h3>📊 Rekap Penjualan Proteksi Bulanan & Growth</h3>'+tbl(["Bulan","Qty","Value","Growth Qty MoM","Growth Value MoM","Growth Qty vs LY","Growth Value vs LY"],monthlyRows,"460px")+'</div>'+
  '<div class="card" style="margin-top:12px"><h3>🏷️ Master Brand Proteksi</h3>'+tbl(["Master Brand","Qty Proteksi","Value Proteksi","Invoice"],brandRows,"260px")+'</div>'+
- '<div class="card" style="margin-top:12px"><h3>📊 Ranking Semua Sales</h3>'+tbl(["Rank","Nama Salper","Kode Sales","Qty Proteksi","Value Proteksi","Invoice"],salesRows,"420px")+'</div>'+
+ '<div class="card" style="margin-top:12px"><h3>🏆 Ranking Semua Sales</h3>'+tbl(["Rank","Nama Salper","Kode Sales","Qty Proteksi","Value Proteksi","Invoice"],salesRows,"420px")+'</div>'+
  '<div class="card" style="margin-top:12px"><h3>🧾 Semua Penjualan Proteksi</h3>'+tbl(["Tanggal","Nama Salper","Kode Sales","Master Brand","Produk","Receipt","Qty","Value"],detailRows,"620px")+'</div>'+
- (!all.length?'<p class="no" style="margin-top:10px">Dataset tersimpan saat ini belum memiliki rincian baris proteksi. Data akan terisi setelah Sales Detail Excel diunggah ulang dengan format sumber yang sama.</p>':'');
+ (!all.length?'<p class="no" style="margin-top:10px">Dataset tersimpan saat ini belum memiliki rincian baris proteksi. Unggah ulang Sales Detail Excel agar rincian penjualan proteksi terisi.</p>':'');
 };
 V.bispro=()=>{const b=D.members.filter(m=>m.bp),achieved=b.filter(m=>m.bp.com>0&&Number(m.y||0)>=Number(m.bp.com)),notAchieved=b.filter(m=>!(m.bp.com>0&&Number(m.y||0)>=Number(m.bp.com)));b.sort((a,b)=>(b.bp.com>0?b.y/b.bp.com:0)-(a.bp.com>0?a.y/a.bp.com:0));return `<h2>Customer Bispro</h2><div class="grid">${kpi('Total Customer Bispro',b.length,'n',"")}${kpi('Tercapai',achieved.length,'n',"",((b.length?achieved.length/b.length*100:0).toFixed(1))+'% dari total Bispro')}${kpi('Belum Tercapai',notAchieved.length,'n',"",((b.length?notAchieved.length/b.length*100:0).toFixed(1))+'% dari total Bispro')}</div><div class="grid" style="margin-top:10px">${kpi('Total Sales Exclude YTD',b.reduce((a,m)=>a+(Number(m.y)||0),0),'rp',"")}${kpi('Sudah FU',b.filter(fuOf).length,'n',"go('member',{bp:'y'})")}</div>
  <div class="card" style="margin-top:14px"><h3>Progres komitmen Bispro berdasarkan Sales YTD</h3>${tbl(['Nama','No Member','Tier','Komitmen','Sales Exclude YTD','Pencapaian Komitmen YTD','Tercapai','PIC','Bispro','FU'],b.map(m=>[`<button class="lnk" onclick="memM('${m.n}')">${esc(m.nm)}</button>`,m.n,m.bp.tier,rp(m.bp.com),rp(m.y),`<div class="bar"><i style="width:${Math.min(100,m.bp.com>0?m.y/m.bp.com*100:0)}%"></i></div>${(m.bp.com>0?m.y/m.bp.com*100:0).toFixed(0)}%`,m.bp.com>0&&m.y>=m.bp.com?'<span class="yes">Tercapai</span>':'<span class="no">Belum Tercapai</span>',esc(m.pn),bpTag(m),fuOf(m)?'👍':'-']))}</div>`};
