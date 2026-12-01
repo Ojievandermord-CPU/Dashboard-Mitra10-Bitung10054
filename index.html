@@ -958,6 +958,25 @@ function renderFuSalesHistory(){
  const topFU=fuRows[0],topInvoice=picRows[0],totalFU=records.length;
  const totalCustomers=new Set(records.map(x=>x.member_no).filter(Boolean)).size;
  const totalInvoices=selectedInvoices.size,totalValue=[...selectedInvoices.values()].reduce((sum,x)=>sum+x.value,0);
+ const monthlyMap={};
+ months.forEach(m=>monthlyMap[m]={month:m,fu:0,customers:new Set(),invoices:new Set(),value:0});
+ all.forEach(f=>{const m=fuHistoryMonthKey(f);if(!m)return;const g=monthlyMap[m]||(monthlyMap[m]={month:m,fu:0,customers:new Set(),invoices:new Set(),value:0});g.fu++;if(f.member_no)g.customers.add(String(f.member_no));});
+ const monthlySeen=new Set();
+ all.forEach((f,i)=>{
+  const key=String(f.id||f.at||f.fu_at||'')+'|'+String(f.member_no||'')+'|'+String(f.fu_email||f.fu_by||i);
+  const month=fuHistoryMonthKey(f),g=monthlyMap[month];
+  (assigned[key]||[]).forEach(inv=>{
+   const ik=inv.member_no+'|'+inv.receipt;if(monthlySeen.has(ik)||!g)return;
+   monthlySeen.add(ik);g.invoices.add(ik);g.value+=inv.value;
+  });
+ });
+ const monthlySorted=Object.values(monthlyMap).sort((a,b)=>a.month.localeCompare(b.month));
+ const growth=(now,prev)=>prev>0?((now-prev)/prev*100).toFixed(1)+'%':(now>0?'Baru':'-');
+ const monthlyDetail=monthlySorted.map((g,i)=>{
+  const p=monthlySorted[i-1];
+  return [MON[+g.month.slice(4)-1]+' '+g.month.slice(0,4),g.fu,g.invoices.size,rp(g.value),p?growth(g.invoices.size,p.invoices.size):'-',p?growth(g.value,p.value):'-'];
+ });
+ const monthlyTable=tbl(['Bulan','Total FU','FU Invoice','FU Value','Growth Invoice MoM','Growth Value MoM'],monthlyDetail,'520px');
  const monthLabel=selected.length===6?MON[+selected.slice(4)-1]+' '+selected.slice(0,4):selected;
  const options=months.map(m=>'<option value="'+m+'" '+(m===selected?'selected':'')+'>'+MON[+m.slice(4)-1]+' '+m.slice(0,4)+'</option>').join('');
  const card=(label,value,sub)=>'<div class="card"><small class="mu">'+label+'</small><div style="font-size:24px;font-weight:800;margin:5px 0">'+value+'</div><small class="mu">'+sub+'</small></div>';
@@ -966,7 +985,7 @@ function renderFuSalesHistory(){
  box.innerHTML='<h3>📅 Riwayat FU & Transaksi Hasil FU</h3>'+
  '<p class="mu">Invoice dilacak dari Sales Detail Excel berdasarkan nomor member, tanggal transaksi, nomor invoice, nilai, dan PIC Sales pada invoice.</p>'+
  '<div class="flt"><label style="font-weight:700">Bulan riwayat&nbsp; <select id="fuSalesMonthSelect" onchange="window.fuSalesMonth=this.value;renderFuSalesHistory()">'+options+'</select></label><span class="mu">Periode: '+esc(monthLabel)+'</span></div>'+
- '<div class="grid">'+card('Total FU',totalFU,'Aktivitas FU pada bulan terpilih')+card('Customer unik di-FU',totalCustomers,'Member berbeda')+card('Invoice hasil FU',hasInvoiceDetail?totalInvoices:'Belum tersedia','Invoice kembali dalam 0–7 hari setelah FU')+card('Value hasil FU',hasInvoiceDetail?rp(totalValue):'Belum tersedia','Nilai invoice yang teratribusi')+'</div>'+
+ '<div class="card" style="margin:12px 0"><h3>📈 History Bulanan & Growth FU</h3><p class="mu">Perbandingan seluruh bulan yang memiliki riwayat FU. Growth dihitung terhadap bulan sebelumnya (MoM). Invoice dan value dialokasikan ke bulan FU yang memicu transaksi kembali.</p>'+monthlyTable+'</div>'+  '<div class="grid">'+card('Total FU',totalFU,'Aktivitas FU pada bulan terpilih')+card('Customer unik di-FU',totalCustomers,'Member berbeda')+card('Invoice hasil FU',hasInvoiceDetail?totalInvoices:'Belum tersedia','Invoice kembali dalam 0–7 hari setelah FU')+card('Value hasil FU',hasInvoiceDetail?rp(totalValue):'Belum tersedia','Nilai invoice yang teratribusi')+'</div>'+
  '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>🏆 Pencatat FU terbanyak</h3><div style="font-size:20px;font-weight:800">'+(topFU?esc(topFU.name):'-')+'</div><p class="mu">'+(topFU?topFU.fu+' FU':'Belum ada data')+'</p></div>'+
  '<div class="card"><h3>🏆 PIC Sales dengan transaksi hasil FU tertinggi</h3><div style="font-size:20px;font-weight:800">'+(topInvoice?esc(topInvoice.name):'-')+'</div><p class="mu">'+(topInvoice?topInvoice.invoice+' invoice · '+rp(topInvoice.value):'Belum ada transaksi teratribusi')+'</p></div></div>'+
  '<div class="card" style="margin-top:12px"><h3>📊 Ranking PIC Sales – Invoice Hasil FU</h3>'+tbl(['Rank','PIC Sales dari Excel','Customer Kembali','Invoice','Value Hasil FU'],picDetail,'420px')+'</div>'+
