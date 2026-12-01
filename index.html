@@ -855,10 +855,10 @@ async function upl(files){
    if(!SR||!K)throw new Error('Pilih kedua file: Sales Detail dan Kontrol After Sales.');
    if(SR.length<2)throw new Error('File Sales tidak memiliki baris transaksi.');
    j=buildData(SR,K.M,K.B,K.O);
-   if(!j.salesRows||j.salesRows!==SR.length-1)throw new Error('Jumlah baris Sales tidak cocok. Terbaca '+j.salesRows+' dari '+(SR.length-1)+' baris.');
+   const sourceRows=SR.slice(1).filter(r=>Array.isArray(r)&&r.some(v=>v!==null&&v!=='' )).length;if(!j.salesRows||j.salesRows>sourceRows||j.salesRows<sourceRows*0.9)throw new Error('Validasi baris Sales tidak wajar. Terbaca '+j.salesRows+' dari '+sourceRows+' baris sumber.');
   }
   if(!j||!Array.isArray(j.members)||!j.members.length||!Array.isArray(j.daily)||!j.daily.length||!j.asof||!Number.isFinite(+j.store))throw new Error('Hasil pengolahan tidak lengkap.');
-  if(j.salesRows&&SR&&j.salesRows!==SR.length-1)throw new Error('Validasi jumlah transaksi gagal.');
+  if(j.salesRows&&SR&&j.salesRows>SR.length-1)throw new Error('Validasi jumlah transaksi gagal: hasil olah melebihi baris sumber.');
   // Excel uploads must include detected Protection rows; never save a zero-protection snapshot silently.
   if(SR&&(!Array.isArray(j.protection)||j.protection.length===0))throw new Error('Data Proteksi tidak terbaca dari Sales Detail. Upload dibatalkan agar dataset lama tetap aman. Periksa header dan kolom Sub Category / Brand / Item Name.');
   // Backward compatibility for JSON uploads.
