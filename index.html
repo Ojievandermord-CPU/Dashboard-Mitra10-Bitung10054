@@ -636,7 +636,7 @@ function render(soft){charts.forEach(c=>c.destroy());charts=[];if(!S.user)return
  $('nav').innerHTML=NAV.filter(n=>canViewMenu(n[0])).map(n=>`<button class="${S.view==n[0]?'on':''}" onclick="go('${n[0]}')">${n[1]}<span>${n[0]==='set'&&S.user.role==='owner'?'Pengaturan Owner':n[0]==='set'?'Pengaturan':n[2]}</span></button>`).join('');
  const focus=S.view!=='home';$('nav').style.display=focus?'none':'';const wrap=document.querySelector('#app .wrap');if(wrap)wrap.classList.toggle('menu-focus',focus);
  const up=S.up;$('upd').innerHTML=`Data transaksi s/d <b>${fd((BASE_D&&BASE_D.asof)||D.asof)}</b><br>Upload terakhir: <b>${up?new Date(up.at).toLocaleString('id-ID')+' oleh '+esc(up.by):'data awal (Excel)'}</b>`;
- $('main').innerHTML=(focus?'<button class="b x" style="display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 15px;font-size:14px" onclick="go(\'home\')">← Kembali ke menu awal</button>':'')+dateBar()+msgBar()+promoBar()+V[S.view]();if(!soft||true)setTimeout(()=>{if(S.view=='set')filtU();if(S.view=='capacity'&&isOw())loadOwnerCapacity();countUp();enhanceTables();(AFTER[S.view]||(()=>0))()},30)}
+ $('main').innerHTML=(focus?'<button class="b x" style="display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 15px;font-size:14px" onclick="go(\'home\')">← Kembali ke menu awal</button>':'')+msgBar()+promoBar()+V[S.view]();if(!soft||true)setTimeout(()=>{if(S.view=='set')filtU();if(S.view=='capacity'&&isOw())loadOwnerCapacity();countUp();enhanceTables();(AFTER[S.view]||(()=>0))()},30)}
 const AFTER={};const V={};
 V.usermon=()=>isOw()?userMonitorHtml():'<h2>Akses Owner saja</h2>';
 V.capacity=()=>'<h2>🧮 Monitoring Kapasitas (Owner)</h2><div class="card" id="ownerCapacityPanel"><h3>Memuat kapasitas Supabase…</h3></div>';
@@ -654,7 +654,7 @@ const stats=()=>{const ms=(BASE_D||D).members,lo=inputYmd(PERIOD.start),hi=input
 /* ---------- HOME ---------- */
 V.home=()=>{const s=stats(),late=OTS().filter(o=>o.pdd&&o.pdd<TODAY).length;const mi=D.mon.indexOf(Math.max(...D.mon));const dd=[...D.daily].sort((a,b)=>b[1]-a[1])[0];
  const tp=Object.values(PICS).sort((a,b)=>b.ms.length-a.ms.length).slice(0,8);
- return `${reminderBar()}<h2>Ringkasan Store · ${fd(inputYmd(PERIOD.start))} – ${fd(inputYmd(PERIOD.end))}</h2><div class="grid">
+ return `${dateBar()}${reminderBar()}<h2>Ringkasan Store · ${fd(inputYmd(PERIOD.start))} – ${fd(inputYmd(PERIOD.end))}</h2><div class="grid">
  ${kpi('Total Sales YTD',D.store,'rp',"go('proj')")}${kpi('Member Bertransaksi',s.n,'n',"go('member',{all:true})")}${kpi('Sudah FU bulan ini',s.fu,'n',"go('after')",(s.n?(s.fu/s.n*100).toFixed(1):0)+'% dari member')}
  ${kpi('Transaksi kembali ≤7 hari',s.rt,'n',"go('after')",'Value '+rp(s.rv))}${kpi('OTS belum terkirim',D.ots.length,'n',"go('pdd')",'Late: '+late)}${kpi('Member Bispro',D.members.filter(m=>m.bp).length,'n',"go('bispro')")}</div>
  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Sales per bulan (klik batang) · Tertinggi: <b style="color:var(--or)">${MON[mi]} ${rp(D.mon[mi])}</b></h3><div style="height:260px"><canvas id="c1"></canvas></div></div>
