@@ -682,7 +682,8 @@ function modal(h){$('mb').innerHTML=`<div style="text-align:right"><button class
 function closeM(){$('modal').style.display='none';charts=charts.filter(c=>{if(c.canvas.closest('#mb')){c.destroy();return false}return true})}
 /* ---------- MEMBER ---------- */
 function filt(source=D.members){const f=S.f,q=f.q.toLowerCase();return source.filter(m=>(f.all||(S.view==='belum'?m.tc===1:m.tc>1))&&(!q||m.nm.toLowerCase().includes(q)||m.n.includes(q)||String(m.ph).includes(q))&&(!f.cl||m.cl==f.cl)&&(!f.pic||m.pic==f.pic)&&(!f.pn||(m.pn||'').toLowerCase().includes(f.pn.toLowerCase()))&&(!f.z||m.z==f.z)&&(!f.fu||(f.fu=='y'?fuOf(m):!fuOf(m)))&&(!f.bp||(f.bp=='y'?m.bp:!m.bp))&&(!f.t||(f.t=='1'?m.tc==1:f.t=='o'?m.o.length:true)))}
-function applyMemberPicFilter(){const v=String(S.picDraft||'').trim();S.f.pn=v;S.f.pic='';S.pg=0;render()}\nfunction flt(){const f=S.f,o=(v,l,c)=>`<option value="${v}" ${c==v?'selected':''}>${l}</option>`;
+function applyMemberPicFilter(){const v=String(S.picDraft||'').trim();S.f.pn=v;S.f.pic='';S.pg=0;render()}
+function flt(){const f=S.f,o=(v,l,c)=>`<option value="${v}" ${c==v?'selected':''}>${l}</option>`;
  return `<div class="flt"><input placeholder="Cari nama / no member / HP" value="${esc(f.q)}" onchange="S.f.q=this.value;S.pg=0;render()">
  <select onchange="S.f.cl=this.value;S.pg=0;render()">${o('','Semua Class',f.cl)+['A','B','C','D'].map(c=>o(c,'Class '+c,f.cl)).join('')}</select>
  <select onchange="S.f.fu=this.value;S.pg=0;render()">${o('','Semua status FU',f.fu)+o('y','Sudah FU',f.fu)+o('n','Belum FU',f.fu)}</select>
