@@ -54,6 +54,7 @@ body.guard,body.guard *{-webkit-user-select:none;user-select:none}body.guard inp
  .reminder{padding:12px 16px;border-radius:12px;margin:10px 0;font-weight:700;border:1px solid #33415f}.reminder.good{background:#123a2c;color:#a7f3d0;border-color:#166534}.reminder.warn{background:#3b2630;color:#fecdd3;border-color:#9f1239}.reminder.login-gap{background:#1c2944;color:#cbd5e1;font-weight:600}
 #netStatus{display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:1000;width:min(92vw,560px);padding:11px 16px;border-radius:11px;font-weight:700;text-align:center;box-shadow:0 6px 22px #0008;border:1px solid #f59e0b;background:#713f12;color:#fef3c7}#netStatus.show{display:block}#netStatus.net-in-app{position:sticky;top:0;left:auto;transform:none;width:calc(100% - 24px);max-width:900px;margin:8px auto;z-index:1000}#netStatus.down{background:#7f1d1d;border-color:#ef4444;color:#fee2e2}#netStatus.good{background:#14532d;border-color:#22c55e;color:#dcfce7}
  
+.protection-leader-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}@media(max-width:1050px){.protection-leader-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:680px){.protection-leader-grid{grid-template-columns:1fr}}
 /* ===== Follow-up leaderboard visual polish ===== */
 .fu-board{border:1px solid #dbe6f4!important;border-radius:16px!important;overflow:hidden;background:linear-gradient(180deg,#fff 0%,#f7faff 100%)!important;box-shadow:0 8px 22px rgba(16,48,90,.08)!important}
 .fu-board h3{color:#10243e!important;font-weight:800!important;padding:12px 14px!important;margin:0!important;background:linear-gradient(110deg,#eaf3ff,#f7fbff)!important;border-bottom:1px solid #d9e5f3!important}
@@ -739,6 +740,42 @@ AFTER.after=()=>{const CL=['A','B','C','D'];const f=CL.map(c=>D.members.filter(m
 V.belum=()=>{const one=D.members.filter(m=>m.tc==1);return `<h2>Member Belum Transaksi / Baru 1x Transaksi</h2><div class="grid">${kpi('Member belum pernah transaksi',D.new.length,'n',"")}${kpi('Member transaksi 1x',one.length,'n',"go('member',{t:'1'})",'Sudah FU: '+one.filter(fuOf).length)}</div>
  <div class="card" style="margin-top:14px"><h3>Member belum pernah transaksi (WhatsApp)</h3>${tbl(['No Member','Nama','WhatsApp'],D.new.map(x=>[x[0],esc(x[1]),x[2]?`<a class="b g" target="_blank" href="https://wa.me/${ph(x[2])}?text=${encodeURIComponent(S.script.replace(/{nama}/g,x[1]).replace(/{item}/g,'belanja Anda').replace(/{sales}/g,'Tim Mitra10 Bitung Cikupa').replace(/{pic}/g,'-').replace(/{pdd}/g,'-'))}">💬 ${esc(x[2])}</a>`:'-']),'260px')}</div>
  <div class="card" style="margin-top:14px"><h3>Transaksi 1x (30 value terbesar)</h3>${tbl(MH,memRows(one.sort((a,b)=>b.y-a.y).slice(0,30)),'420px')}</div>`};
+/* ---------- RANKING PENJUALAN PROTEKSI ---------- */
+function protectionSalesBoard(period){
+ const all=Array.isArray((BASE_D||D).protection)?(BASE_D||D).protection:[];
+ const nowKey=String(TODAY||'').replace(/[^0-9]/g,'').slice(0,8);
+ const y=nowKey.slice(0,4),m=nowKey.slice(4,6);
+ const rows=all.filter(x=>{const d=String(x.ymd||'').replace(/[^0-9]/g,'').slice(0,8);return d.length===8&&(period==='today'?d===nowKey:period==='month'?d.slice(0,6)===y+m:d.slice(0,4)===y)});
+ const groups={};
+ rows.forEach(x=>{const code=String(x.salesCode||'').trim(),name=String(x.salesName||code||'Tidak teridentifikasi').trim(),key=code||name;const g=groups[key]||(groups[key]={name,code:code||'-',qty:0,value:0,receipts:new Set()});g.qty+=Number(x.qty)||0;g.value+=Number(x.value)||0;if(x.receipt)g.receipts.add(String(x.receipt))});
+ return Object.values(groups).sort((a,b)=>b.value-a.value||b.qty-a.qty||a.name.localeCompare(b.name));
+}
+function protectionBoardDetail(code,period){
+ const all=Array.isArray((BASE_D||D).protection)?(BASE_D||D).protection:[];
+ const nowKey=String(TODAY||'').replace(/[^0-9]/g,'').slice(0,8),y=nowKey.slice(0,4),m=nowKey.slice(4,6);
+ const rows=all.filter(x=>{const d=String(x.ymd||'').replace(/[^0-9]/g,'').slice(0,8),k=String(x.salesCode||'').trim()||String(x.salesName||'').trim();return k===code&&d.length===8&&(period==='today'?d===nowKey:period==='month'?d.slice(0,6)===y+m:d.slice(0,4)===y)}).sort((a,b)=>String(b.ymd).localeCompare(String(a.ymd)));
+ const qty=rows.reduce((a,x)=>a+(Number(x.qty)||0),0),value=rows.reduce((a,x)=>a+(Number(x.value)||0),0);
+ modal('<h2>🛡️ Detail Penjualan Proteksi · '+esc(rows[0]?.salesName||code)+'</h2><p class="mu">Total '+qty.toLocaleString('id-ID')+' Qty · '+rp(value)+' · '+rows.length+' baris produk.</p>'+tbl(['Tanggal','Produk Proteksi','Receipt','Qty','Value'],rows.map(x=>[fd(x.ymd),esc(x.item||'-'),esc(x.receipt||'-'),Number(x.qty||0).toLocaleString('id-ID'),rp(x.value)]),'65vh'));
+}
+function renderProtectionYearBoard(){
+ const box=$('protectionYearBoard');if(!box)return;
+ const q=String($('protectionBoardSearch')?.value||'').trim().toLowerCase();
+ const sort=$('protectionBoardSort')?.value||'value',dir=$('protectionBoardDir')?.value||'desc';
+ const rows=protectionSalesBoard('year').filter(x=>!q||x.name.toLowerCase().includes(q)||x.code.toLowerCase().includes(q));
+ rows.sort((a,b)=>{const d=sort==='qty'?b.qty-a.qty:b.value-a.value;return (dir==='asc'?-d:d)||b.qty-a.qty||a.name.localeCompare(b.name)});
+ const max=Math.max(1,...rows.map(x=>sort==='qty'?x.qty:x.value));
+ box.innerHTML=tbl(['Peringkat','Nama Sales','Qty Proteksi','Value Proteksi'],rows.map((x,i)=>['<span class="fu-rank r'+(i+1)+'">'+(i===0?'🏆 ':'')+(i+1)+'</span>','<button class="lnk" onclick="protectionBoardDetail(decodeURIComponent(\''+encodeURIComponent(x.code==='-'?x.name:x.code)+'\'),\'year\')">'+esc(x.name)+'</button>','<span class="fu-total">'+x.qty.toLocaleString('id-ID')+'</span><div class="fu-mini"><i style="width:'+Math.max(4,(sort==='qty'?x.qty:x.value)/max*100)+'%"></i></div>',rp(x.value)]),'440px');
+}
+function exportProtectionYearBoard(){
+ const rows=protectionSalesBoard('year').map((x,i)=>({'Peringkat':i+1,'Nama Sales':x.name,'Kode Sales':x.code,'Qty Proteksi':x.qty,'Value Proteksi':x.value}));
+ if(!rows.length)return toast('Belum ada data ranking proteksi tahun ini','bad');
+ const ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Ranking Proteksi');
+ XLSX.writeFile(wb,'Ranking_Penjualan_Proteksi_'+String(TODAY).slice(0,4)+'.xlsx');
+}
+function protectionBoardCard(period,title){
+ const rows=protectionSalesBoard(period),max=Math.max(1,...rows.map(x=>x.value)),shown=period==='today'?rows:rows.slice(0,10);
+ return '<div class="card fu-board"><h3>'+title+'</h3>'+tbl(['Peringkat','Nama Sales','Qty Proteksi','Value Proteksi'],shown.map((x,i)=>['<span class="fu-rank r'+(i+1)+'">'+(i===0?'🏆 ':'')+(i+1)+'</span>','<button class="lnk" onclick="protectionBoardDetail(decodeURIComponent(\''+encodeURIComponent(x.code==='-'?x.name:x.code)+'\'),\''+period+'\')">'+esc(x.name)+'</button>','<span class="fu-total">'+x.qty.toLocaleString('id-ID')+'</span>','<span class="fu-total">'+rp(x.value)+'</span><div class="fu-mini"><i style="width:'+Math.max(4,x.value/max*100)+'%"></i></div>']), '330px')+'</div>';
+}
 /* ---------- BISPRO ---------- */
 V.protection=()=>{
  const all=Array.isArray((BASE_D||D).protection)?(BASE_D||D).protection:[];
@@ -782,6 +819,7 @@ V.protection=()=>{
  '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>🏆 Bulan Qty Tertinggi</h3><div style="font-size:21px;font-weight:800">'+(peakQ?MON[+peakQ.mm-1]+' '+year:'-')+'</div><p class="mu">'+(peakQ?peakQ.cur.qty.toLocaleString("id-ID")+' Qty':'Belum ada data')+'</p></div><div class="card"><h3>💰 Bulan Value Tertinggi</h3><div style="font-size:21px;font-weight:800">'+(peakV?MON[+peakV.mm-1]+' '+year:'-')+'</div><p class="mu">'+(peakV?rp(peakV.cur.value):'Belum ada data')+'</p></div></div>'+
  '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Grafik Qty Proteksi · '+year+' vs '+prevYear+'</h3><div style="height:280px"><canvas id="protectionQtyChart"></canvas></div></div><div class="card"><h3>Grafik Value Proteksi · '+year+' vs '+prevYear+'</h3><div style="height:280px"><canvas id="protectionValueChart"></canvas></div></div></div>'+
  '<div class="card" style="margin-top:12px"><h3>📊 Rekap Penjualan Proteksi Bulanan & Growth</h3>'+tbl(["Bulan","Qty","Value","Growth Qty MoM","Growth Value MoM","Growth Qty vs LY","Growth Value vs LY"],monthlyRows,"460px")+'</div>'+
+ '<div class="card" style="margin-top:12px"><h3>🏆 Monitoring Penjualan Proteksi · Ranking Tertinggi</h3><div class="protection-leader-grid">'+protectionBoardCard('today','🏆 Proteksi Tertinggi Hari Ini')+protectionBoardCard('month','📅 Proteksi Tertinggi Bulan Ini')+'<div class="card fu-board"><h3>📈 Proteksi Tertinggi Tahun Ini</h3><div class="flt"><input id="protectionBoardSearch" type="search" placeholder="🔎 Cari nama / kode sales" oninput="renderProtectionYearBoard()"><label>Urutkan&nbsp;<select id="protectionBoardSort" onchange="renderProtectionYearBoard()"><option value="value">Value Proteksi</option><option value="qty">Qty Proteksi</option></select></label><button class="b" onclick="document.getElementById(\'protectionBoardDir\').value=\'desc\';renderProtectionYearBoard()">⬆ Tertinggi</button><button class="b x" onclick="document.getElementById(\'protectionBoardDir\').value=\'asc\';renderProtectionYearBoard()">⬇ Terendah</button><input type="hidden" id="protectionBoardDir" value="desc"><button class="b o" onclick="exportProtectionYearBoard()">▣ Export Excel</button></div><div id="protectionYearBoard"></div></div></div></div>'+
  '<div class="card" style="margin-top:12px"><h3>🏆 Produk Proteksi Terlaris (berdasarkan Qty)</h3>'+tbl(["Rank","Nama Produk Proteksi","Qty Proteksi","Value Proteksi"],productRows,"320px")+'</div>'+
  '<div class="card" style="margin-top:12px"><h3>🏆 Ranking Semua Sales · '+MON[Number(selectedMonth)-1]+' '+year+'</h3><div class="flt"><label style="font-weight:700">Pilih Bulan Ranking&nbsp; <select onchange="window.protectionMonth=this.value;render()">'+monthOptions+'</select></label><span class="mu">MTD = bulan terpilih · YTD = Januari sampai bulan terpilih. Ranking diurutkan berdasarkan Value Proteksi tertinggi.</span></div>'+tbl(["Rank MTD","Rank YTD","Nama Salper","Kode Sales","Qty MTD","Value MTD","Qty YTD","Value YTD"],salesRows,"520px")+'</div>'+
  '<div class="card" style="margin-top:12px"><h3>🧾 Semua Penjualan Proteksi</h3>'+tbl(["Tanggal","Nama Salper","Kode Sales","Nama Produk Proteksi","Receipt","Qty","Value"],detailRows,"620px")+'</div>'+
