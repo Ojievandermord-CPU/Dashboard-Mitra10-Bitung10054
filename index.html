@@ -121,7 +121,7 @@ input,select,textarea{border-color:#d3e0ef!important;color:#1c3652!important;bor
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.21-20261201';
+const APP_BUILD='v9.22-20261201';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -431,7 +431,7 @@ function buildData(SR,MR,BR,OR){
  const ymdOf=v=>{let y=0,m=0,d=0;if(typeof v==='number'){const x=new Date(Math.round((v-25569)*864e5));y=x.getUTCFullYear();m=x.getUTCMonth()+1;d=x.getUTCDate()}else if(v instanceof Date){y=v.getFullYear();m=v.getMonth()+1;d=v.getDate()}else{const s=String(v??'').trim(),a=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s].*)?$/),b=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2}|\d{4})(?:\s.*)?$/);if(a){y=+a[1];m=+a[2];d=+a[3]}else if(b){d=+b[1];m=+b[2];y=+b[3];if(y<100)y+=y>=70?1900:2000}else return 0}const t=new Date(Date.UTC(y,m-1,d));return y>=1900&&m>=1&&m<=12&&d>=1&&t.getUTCFullYear()===y&&t.getUTCMonth()+1===m&&t.getUTCDate()===d?y*10000+m*100+d:0};
  const ns=v=>{if(v==null||v===''||v===0||v==='0')return'';return typeof v==='number'?String(Math.round(v)):String(v).trim()};
  const rows=[];const sp={};const protection=[];let store=0;
- for(const r of SR){const ymd=ymdOf(r[0]);if(!ymd||ymd<20000101)continue;const spid=r[20]==null?'':String(r[20]).trim(),spname=String(r[21]||'').trim();
+ for(const r of SR){const ymd=ymdOf(r[0]);if(!ymd||ymd<20000101)continue;let spid=String(r[20]??'').trim(),spname=String(r[21]??'').trim();if(['null','undefined','-'].includes(spid.toLowerCase()))spid='';if(['null','undefined','-'].includes(spname.toLowerCase()))spname='';
   const o={ymd,mo:Math.floor(ymd/100)%100-1,mem:ns(r[3]),rcpt:String(r[5]),iname:String(r[7]),qty:+r[8]||0,exc:+r[10]||0,cat:r[11],src:r[17],spid};
   const dept=String(r[12]||'').trim().toUpperCase(),brand=String(r[15]||'').trim().toUpperCase(),subBrand=String(r[16]||'').trim().toUpperCase(),isProtection=String(r[11]||'').trim().toUpperCase()==='PROTECTION'||dept==='PROTECTION'||(brand==='BCA'&&subBrand.includes('MITRA10 PROTECTION'));
   if(isProtection)protection.push({ymd,receipt:o.rcpt,item:o.iname,qty:o.qty,value:o.exc,salesCode:spid,salesName:spname||sp[spid]||spid||'Sales tidak teridentifikasi',masterBrand:[String(r[15]||'').trim(),String(r[16]||'').trim()].filter(Boolean).join(' / ')||'BCA / MITRA10 PROTECTION'});
