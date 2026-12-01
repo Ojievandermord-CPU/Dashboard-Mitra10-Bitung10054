@@ -486,7 +486,8 @@ async function confirmFU(n,kind){const m=MM[n];if(!m)return;const note=prompt('R
 
 /* ---------- script WA (PIC otomatis), promo, monitoring, proteksi ---------- */
 function script(m){const P=S.promo||{},base=S.tmp!=null?S.tmp:S.script;
- const itemNames=(m.it||[]).map(i=>String(i[0]||'').trim()).filter(Boolean);const itemText=itemNames.length?itemNames.join(', '):'barang yang dibeli';\n let s=base.replace(/{nama}/g,m.nm).replace(/{item}/g,itemText).replace(/{sales}/g,m.pn).replace(/{pic}/g,m.pn).replace(/{pdd}/g,'-').replace(/{promo}/g,P.on&&P.text?P.text:'').replace(/{gambar}/g,P.on&&P.url?P.url:'');
+ const itemNames=(m.it||[]).map(i=>String(i[0]||'').trim()).filter(Boolean);const itemText=itemNames.length?itemNames.join(', '):'barang yang dibeli';
+ let s=base.replace(/{nama}/g,m.nm).replace(/{item}/g,itemText).replace(/{sales}/g,m.pn).replace(/{pic}/g,m.pn).replace(/{pdd}/g,'-').replace(/{promo}/g,P.on&&P.text?P.text:'').replace(/{gambar}/g,P.on&&P.url?P.url:'');
  if(P.on&&P.text&&!/{promo}/.test(base))s+='\n\n🎁 '+P.text;if(P.on&&P.url&&!/{gambar}/.test(base))s+='\n'+P.url;return s}
 function promoBar(){const P=S.promo||{};return P.on&&P.text?'<div class="mq"><span>🎁 '+esc(P.text)+' &nbsp;&nbsp;&nbsp;&nbsp; 🎁 '+esc(P.text)+'</span></div>':''}
 function tmpScript(){S.tmp=$('sc').value;toast('Script sementara dipakai (tidak tersimpan)');render(true)}
