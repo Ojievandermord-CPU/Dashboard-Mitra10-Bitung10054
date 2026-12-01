@@ -672,6 +672,7 @@ AFTER.protection=()=>{
  const labels=MON;
  mk('protectionQtyChart',{type:'line',data:{labels,datasets:[{label:year+' Qty',data:labels.map((_,i)=>sum(year,i+1,'qty')),borderColor:'#1769d2',backgroundColor:'#1769d222',fill:true},{label:prev+' Qty',data:labels.map((_,i)=>sum(prev,i+1,'qty')),borderColor:'#94a3b8',borderDash:[6,4],backgroundColor:'transparent',fill:false}]},options:{scales:{y:{beginAtZero:true}}}});
  mk('protectionValueChart',{type:'line',data:{labels,datasets:[{label:year+' Value',data:labels.map((_,i)=>sum(year,i+1,'value')),borderColor:'#159b68',backgroundColor:'#159b6822',fill:true},{label:prev+' Value',data:labels.map((_,i)=>sum(prev,i+1,'value')),borderColor:'#f59e0b',borderDash:[6,4],backgroundColor:'transparent',fill:false}]},options:{scales:{y:{beginAtZero:true,ticks:{callback:v=>'Rp '+Number(v).toLocaleString('id-ID')}}}}});
+ renderProtectionYearBoard();
 };
 
 function monthM(i){const k=String(MKY()+String(i+1).padStart(2,'0')),d=D.daily.filter(x=>String(x[0]).startsWith(k)).sort((a,b)=>b[1]-a[1]);
