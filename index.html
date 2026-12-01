@@ -121,7 +121,7 @@ input,select,textarea{border-color:#d3e0ef!important;color:#1c3652!important;bor
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.17-20261201';
+const APP_BUILD='v9.18-20261201';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -881,14 +881,14 @@ function renderFuEffectiveness(){
   ['Tidak berminat',count('not_interested'),'Customer memberi respons tidak berminat'],
   ['Belum ada feedback',pending,'Masih menunggu tanggapan'],
   ['Tidak dapat dihubungi',unreachable,'Belum berhasil tersambung']
- ].map(x=>[x[0],x[1],x[2]]);
+ ].map(x=>[x[0],x[1],x[2],(total?(x[1]/total*100).toFixed(1):'0.0')+'%']);
  box.innerHTML='<h3>📊 Efektivitas Follow Up</h3>'+
  '<p class="mu">Periode awal otomatis bulan berjalan. Data dihitung dari catatan Feedback Customer, bukan dari jumlah klik tombol FU.</p>'+
  '<section class="datebar" style="margin:8px 0;padding:12px"><div class="period-title">📅 FILTER PERIODE FEEDBACK</div><label>Dari tanggal<input id="fuEffectStart" type="date" value="'+esc(p.start||'')+'"></label><label>Sampai tanggal<input id="fuEffectEnd" type="date" value="'+esc(p.end||'')+'"></label><button class="b o" onclick="applyFuEffectivenessPeriod()">Terapkan</button><button class="b x" onclick="resetFuEffectivenessPeriod()">Bulan Ini</button><input id="fuEffectSearch" type="search" placeholder="🔎 Cari PIC Sales…" value="'+esc(q)+'" oninput="renderFuEffectiveness()" style="width:100%;max-width:460px;margin-top:8px"></section>'+
  '<div class="grid">'+card('Total catatan feedback',total,'Catatan FU pada periode terpilih')+card('Tingkat respons',pct+'%',responded+' customer memberi respons')+card('Potensi / sudah berkunjung',interest+visited,interest+' potensi · '+visited+' sudah berkunjung')+card('Belum ada respons',noResponse,pending+' menunggu · '+unreachable+' tidak terhubung')+'</div>'+
  '<div class="card" style="margin-top:12px"><h3>🏆 Peringkat Efektivitas per PIC Sales</h3><p class="mu">Urutan berdasarkan jumlah customer yang berminat / sudah berkunjung, lalu tingkat respons. Bukan berdasarkan banyaknya klik FU.</p>'+
  tbl(['Rank','PIC Sales','Total Catatan','Merespons','Potensi','Berkunjung','Menunggu','Tidak Terhubung','Tidak Berminat','Tingkat Respons'],salesRows,'420px')+'</div>'+
- '<div class="card" style="margin-top:12px"><h3>📌 Rincian Status Customer</h3>'+tbl(['Status','Jumlah','Keterangan'],statusRows,'260px')+'</div>'+
+ '<div class="card" style="margin-top:12px"><h3>📌 Rincian Status Customer</h3>'+tbl(['Status / Alasan','Jumlah','% dari Feedback','Keterangan'],statusRows,'300px')+'</div>'+
  '<p class="mu" style="margin-top:10px">Catatan pengukuran: tingkat respons = status Customer Merespons, Potensi Kunjungan, Sudah Berkunjung, dan Tidak Berminat ÷ total catatan feedback. Status “Tidak Dapat Dihubungi” tidak dihitung sebagai respons. Transaksi berhasil tetap perlu diverifikasi melalui data transaksi.</p>';
 }
 function fuHistoryMonthKey(x){
@@ -971,24 +971,26 @@ function renderFuSalesHistory(){
  const totalCustomers=new Set(records.map(x=>x.member_no).filter(Boolean)).size;
  const totalInvoices=selectedInvoices.size,totalValue=[...selectedInvoices.values()].reduce((sum,x)=>sum+x.value,0);
  const monthlyMap={};
- months.forEach(m=>monthlyMap[m]={month:m,fu:0,customers:new Set(),invoices:new Set(),value:0});
- all.forEach(f=>{const m=fuHistoryMonthKey(f);if(!m)return;const g=monthlyMap[m]||(monthlyMap[m]={month:m,fu:0,customers:new Set(),invoices:new Set(),value:0});g.fu++;if(f.member_no)g.customers.add(String(f.member_no));});
+ months.forEach(m=>monthlyMap[m]={month:m,fu:0,customers:new Set(),invoices:new Set(),printed:new Set(),convertedCustomers:new Set(),value:0});
+ all.forEach(f=>{const m=fuHistoryMonthKey(f);if(!m)return;const g=monthlyMap[m]||(monthlyMap[m]={month:m,fu:0,customers:new Set(),invoices:new Set(),printed:new Set(),convertedCustomers:new Set(),value:0});g.fu++;if(f.member_no)g.customers.add(String(f.member_no));});
+ invoiceRows.forEach(inv=>{const m=String(inv.ymd).slice(0,6);const g=monthlyMap[m]||(monthlyMap[m]={month:m,fu:0,customers:new Set(),invoices:new Set(),printed:new Set(),convertedCustomers:new Set(),value:0});g.printed.add(inv.member_no+'|'+inv.receipt);});
  const monthlySeen=new Set();
  all.forEach((f,i)=>{
   const key=String(f.id||f.at||f.fu_at||'')+'|'+String(f.member_no||'')+'|'+String(f.fu_email||f.fu_by||i);
   const month=fuHistoryMonthKey(f),g=monthlyMap[month];
   (assigned[key]||[]).forEach(inv=>{
    const ik=inv.member_no+'|'+inv.receipt;if(monthlySeen.has(ik)||!g)return;
-   monthlySeen.add(ik);g.invoices.add(ik);g.value+=inv.value;
+   monthlySeen.add(ik);g.invoices.add(ik);g.convertedCustomers.add(inv.member_no);g.value+=inv.value;
   });
  });
  const monthlySorted=Object.values(monthlyMap).sort((a,b)=>a.month.localeCompare(b.month));
  const growth=(now,prev)=>prev>0?((now-prev)/prev*100).toFixed(1)+'%':(now>0?'Baru':'-');
+ const pctText=(n,d)=>d?(n/d*100).toFixed(1)+'%':'-';
  const monthlyDetail=monthlySorted.map((g,i)=>{
   const p=monthlySorted[i-1];
-  return [MON[+g.month.slice(4)-1]+' '+g.month.slice(0,4),g.fu,g.invoices.size,rp(g.value),p?growth(g.invoices.size,p.invoices.size):'-',p?growth(g.value,p.value):'-'];
+  return [MON[+g.month.slice(4)-1]+' '+g.month.slice(0,4),g.printed.size,g.fu,g.customers.size,pctText(g.customers.size,g.printed.size),g.invoices.size,pctText(g.invoices.size,g.printed.size),pctText(g.convertedCustomers.size,g.customers.size),rp(g.value),p?growth(g.invoices.size,p.invoices.size):'-',p?growth(g.value,p.value):'-'];
  });
- const monthlyTable=tbl(['Bulan','Total FU','FU Invoice','FU Value','Growth Invoice MoM','Growth Value MoM'],monthlyDetail,'520px');
+ const monthlyTable=tbl(['Bulan','Invoice Tercetak','Total FU','Customer di-FU','Cakupan FU','Invoice Hasil FU','% Invoice Hasil FU','Konversi Customer FU','FU Value','Growth Invoice MoM','Growth Value MoM'],monthlyDetail,'900px');
  const monthLabel=selected.length===6?MON[+selected.slice(4)-1]+' '+selected.slice(0,4):selected;
  const options=months.map(m=>'<option value="'+m+'" '+(m===selected?'selected':'')+'>'+MON[+m.slice(4)-1]+' '+m.slice(0,4)+'</option>').join('');
  const card=(label,value,sub)=>'<div class="card"><small class="mu">'+label+'</small><div style="font-size:24px;font-weight:800;margin:5px 0">'+value+'</div><small class="mu">'+sub+'</small></div>';
@@ -997,7 +999,7 @@ function renderFuSalesHistory(){
  box.innerHTML='<h3>📅 Riwayat FU & Transaksi Hasil FU</h3>'+
  '<p class="mu">Invoice dilacak dari Sales Detail Excel berdasarkan nomor member, tanggal transaksi, nomor invoice, nilai, dan PIC Sales pada invoice.</p>'+
  '<div class="flt"><label style="font-weight:700">Bulan riwayat&nbsp; <select id="fuSalesMonthSelect" onchange="window.fuSalesMonth=this.value;renderFuSalesHistory()">'+options+'</select></label><span class="mu">Periode: '+esc(monthLabel)+'</span></div>'+
- '<div class="card" style="margin:12px 0"><h3>📈 History Bulanan & Growth FU</h3><p class="mu">Perbandingan seluruh bulan yang memiliki riwayat FU. Growth dihitung terhadap bulan sebelumnya (MoM). Invoice dan value dialokasikan ke bulan FU yang memicu transaksi kembali.</p>'+monthlyTable+'</div>'+  '<div class="grid">'+card('Total FU',totalFU,'Aktivitas FU pada bulan terpilih')+card('Customer unik di-FU',totalCustomers,'Member berbeda')+card('Invoice hasil FU',hasInvoiceDetail?totalInvoices:'Belum tersedia','Invoice kembali dalam 0–7 hari setelah FU')+card('Value hasil FU',hasInvoiceDetail?rp(totalValue):'Belum tersedia','Nilai invoice yang teratribusi')+'</div>'+
+ '<div class="card" style="margin:12px 0"><h3>📈 History Bulanan & Growth FU</h3><p class="mu">Invoice tercetak dihitung dari seluruh transaksi pada dataset. Cakupan FU = customer yang di-FU ÷ jumlah invoice tercetak. % Invoice Hasil FU = invoice yang kembali dalam 0–7 hari setelah FU ÷ seluruh invoice tercetak. Konversi Customer FU = customer yang kembali bertransaksi ÷ seluruh customer unik yang di-FU. Growth dihitung terhadap bulan sebelumnya (MoM).</p>'+monthlyTable+'</div>'+  '<div class="grid">'+card('Total FU',totalFU,'Aktivitas FU pada bulan terpilih')+card('Customer unik di-FU',totalCustomers,'Member berbeda')+card('Invoice hasil FU',hasInvoiceDetail?totalInvoices:'Belum tersedia','Invoice kembali dalam 0–7 hari setelah FU')+card('Value hasil FU',hasInvoiceDetail?rp(totalValue):'Belum tersedia','Nilai invoice yang teratribusi')+'</div>'+
  '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>🏆 Pencatat FU terbanyak</h3><div style="font-size:20px;font-weight:800">'+(topFU?esc(topFU.name):'-')+'</div><p class="mu">'+(topFU?topFU.fu+' FU':'Belum ada data')+'</p></div>'+
  '<div class="card"><h3>🏆 PIC Sales dengan transaksi hasil FU tertinggi</h3><div style="font-size:20px;font-weight:800">'+(topInvoice?esc(topInvoice.name):'-')+'</div><p class="mu">'+(topInvoice?topInvoice.invoice+' invoice · '+rp(topInvoice.value):'Belum ada transaksi teratribusi')+'</p></div></div>'+
  '<div class="card" style="margin-top:12px"><h3>📊 Ranking PIC Sales – Invoice Hasil FU</h3>'+tbl(['Rank','PIC Sales dari Excel','Customer Kembali','Invoice','Value Hasil FU'],picDetail,'420px')+'</div>'+
