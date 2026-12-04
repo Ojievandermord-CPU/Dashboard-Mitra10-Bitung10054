@@ -646,7 +646,7 @@ function fuPeriodCounts(){const vals=S.fuHistory&&S.fuHistory.length?S.fuHistory
 V.efffu=()=>isEd()?'<h2>📊 Monitoring Efektivitas Follow Up</h2><p class="mu">Pantau hasil interaksi customer dan perkembangan peluang berdasarkan catatan feedback yang benar-benar diinput.</p><div class="card" id="fuSalesHistoryPanel"><p class="mu">Memuat riwayat FU dan transaksi…</p></div><div class="card" id="fuEffectivenessPanel" style="margin-top:14px"><p class="mu">Memuat data efektivitas follow up…</p></div>':'<h2>Akses Owner / Editor saja</h2>';
 V.fu=()=>{const s=stats(),fc=fuPeriodCounts(),L=(BASE_D||D).members.filter(fuOf).sort((a,b)=>new Date(fuOf(b).fu_at)-new Date(fuOf(a).fu_at)),ow=isOw();
  return '<h2>Follow Up · '+MON[+MK.slice(4)-1]+' '+MK.slice(0,4)+'</h2><div class="grid">'+kpi('FU Hari Ini',fc.today,'n',"go('fu')",'Aktivitas tanggal hari ini')+kpi('FU Bulan Ini',fc.month,'n',"go('member',{fu:'y'})",'Total pencatatan bulan berjalan')+kpi('FU Tahun Ini',fc.year,'n',"go('fu')",'Total pencatatan tahun berjalan')+kpi('Transaksi kembali ≤7 hari',s.rt,'n',"",'Value '+rp(s.rv))+'</div>'+
- '<div class="card" id="fuFeedbackPanel" style="margin:14px 0"><h3>💬 Feedback Customer</h3><p class="mu">Memuat…</p></div>'+(ow?'<div class="card" style="margin:10px 0;border:1px solid #60a5fa"><h3>🧪 Uji Coba Feedback (Owner)</h3><small class="mu">Simulasi terisolasi menggunakan data dummy; tidak menulis ke Supabase, tidak mengubah data member atau log FU.</small><br><button class="b o" style="margin-top:8px" onclick="runFeedbackSimulation()">▶ Jalankan Simulasi</button></div>':'')+'<p class="mu">Status FU otomatis kembali ke <b>Belum FU</b> setiap tanggal 1 (awal bulan).'+(ow?' <button class="b r" onclick="resetFU()">↩ Reset semua FU bulan ini</button>':'')+'</p><div class="card">'+
+ '<div class="card" id="fuSalesFollowupPanel" style="margin:14px 0"><p class="mu">Memuat ringkasan hasil FU…</p></div><div class="card" id="fuFeedbackPanel" style="margin:14px 0"><h3>💬 Feedback Customer</h3><p class="mu">Memuat…</p></div>'+(ow?'<div class="card" style="margin:10px 0;border:1px solid #60a5fa"><h3>🧪 Uji Coba Feedback (Owner)</h3><small class="mu">Simulasi terisolasi menggunakan data dummy; tidak menulis ke Supabase, tidak mengubah data member atau log FU.</small><br><button class="b o" style="margin-top:8px" onclick="runFeedbackSimulation()">▶ Jalankan Simulasi</button></div>':'')+'<p class="mu">Status FU otomatis kembali ke <b>Belum FU</b> setiap tanggal 1 (awal bulan).'+(ow?' <button class="b r" onclick="resetFU()">↩ Reset semua FU bulan ini</button>':'')+'</p><div class="card">'+
  tbl(['Customer','PIC','Di-FU oleh','Waktu FU','Transaksi kembali'].concat(ow?['Aksi']:[]),L.map(m=>{const r=ret(m),f=fuOf(m);return['<button class="lnk" onclick="memM(\''+m.n+'\')">'+esc(m.nm)+'</button>',esc(m.pn),esc(f.fu_by),new Date(f.fu_at).toLocaleString('id-ID'),r?'✅ '+r.days+' hari · '+rp(r.v):'-'].concat(ow?['<button class="b x" onclick="resetFU(\''+m.n+'\')">↩ Reset</button>']:[])}),'520px')+'</div>'};
 
 const kpi=(l,v,f,click,sub='')=>`<div class="card kpi" onclick="${click}"><small>${l}</small><div class="v" data-n="${v}" data-f="${f}">0</div><small>${sub}</small></div>`;
@@ -655,14 +655,14 @@ const stats=()=>{const ms=(BASE_D||D).members,lo=inputYmd(PERIOD.start),hi=input
 /* ---------- HOME ---------- */
 V.home=()=>{const s=stats(),late=OTS().filter(o=>o.pdd&&o.pdd<TODAY).length;const mi=D.mon.indexOf(Math.max(...D.mon));const dd=[...D.daily].sort((a,b)=>b[1]-a[1])[0];
  const tp=Object.values(PICS).sort((a,b)=>b.ms.length-a.ms.length).slice(0,8);
- return `${dateBar()}${reminderBar()}<h2>Ringkasan Store · ${fd(inputYmd(PERIOD.start))} – ${fd(inputYmd(PERIOD.end))}</h2><div class="grid">
+ return `${dateBar()}${reminderBar()}<div class="card" id="fuSalesHomePanel" style="margin:14px 0"><p class="mu">Memuat ringkasan hasil FU…</p></div><h2>Ringkasan Store · ${fd(inputYmd(PERIOD.start))} – ${fd(inputYmd(PERIOD.end))}</h2><div class="grid">
  ${kpi('Total Sales YTD',D.store,'rp',"go('proj')")}${kpi('Member Bertransaksi',s.n,'n',"go('member',{all:true})")}${kpi('Sudah FU bulan ini',s.fu,'n',"go('after')",(s.n?(s.fu/s.n*100).toFixed(1):0)+'% dari member')}
  ${kpi('Transaksi kembali ≤7 hari',s.rt,'n',"go('after')",'Value '+rp(s.rv))}${kpi('OTS belum terkirim',D.ots.length,'n',"go('pdd')",'Late: '+late)}${kpi('Member Bispro',D.members.filter(m=>m.bp).length,'n',"go('bispro')")}</div>
  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Sales per bulan (klik batang) · Tertinggi: <b style="color:var(--or)">${MON[mi]} ${rp(D.mon[mi])}</b></h3><div style="height:260px"><canvas id="c1"></canvas></div></div>
  <div class="card"><h3>Hari penjualan tertinggi: <b style="color:var(--or)">${fd(dd[0])} · ${rp(dd[1])}</b></h3><div style="height:260px"><canvas id="c2"></canvas></div></div>
  <div class="card"><h3>Top PIC dengan member terbanyak</h3><div style="height:260px"><canvas id="c3"></canvas></div></div>
  <div class="card"><h3>Persentase Class Pareto yang di-FU</h3><div style="height:260px"><canvas id="c4"></canvas></div></div></div>`};
-AFTER.home=()=>{mk('c1',{type:'bar',data:{labels:MON,datasets:[{label:'Sales',data:D.mon,backgroundColor:D.mon.map((v,i)=>v==Math.max(...D.mon)?'#ff6a13':'#2f7bff')}]},options:{onClick:(e,a)=>a.length&&monthM(a[0].index),plugins:{legend:{display:false}}}});
+AFTER.home=()=>{renderFuSalesHistory('fuSalesHomePanel');mk('c1',{type:'bar',data:{labels:MON,datasets:[{label:'Sales',data:D.mon,backgroundColor:D.mon.map((v,i)=>v==Math.max(...D.mon)?'#ff6a13':'#2f7bff')}]},options:{onClick:(e,a)=>a.length&&monthM(a[0].index),plugins:{legend:{display:false}}}});
  const d=D.daily.slice(-60);mk('c2',{type:'line',data:{labels:d.map(x=>fd(x[0]).slice(0,5)),datasets:[{label:'Sales harian (60 hari terakhir)',data:d.map(x=>x[1]),borderColor:'#ff6a13',backgroundColor:'#ff6a1333',fill:true,tension:.3}]}});
  const tp=Object.values(PICS).sort((a,b)=>b.ms.length-a.ms.length).slice(0,8);mk('c3',{type:'bar',data:{labels:tp.map(p=>p.n),datasets:[{label:'Jumlah member',data:tp.map(p=>p.ms.length),backgroundColor:'#22c55e'}]},options:{indexAxis:'y',onClick:(e,a)=>a.length&&go('member',{pic:tp[a[0].index].id}),plugins:{legend:{display:false}}}});
  const c={A:0,B:0,C:0,D:0};D.members.filter(fuOf).forEach(m=>c[m.cl]++);mk('c4',{type:'doughnut',data:{labels:Object.keys(c).map(k=>'Class '+k),datasets:[{data:Object.values(c),backgroundColor:['#22c55e','#2f7bff','#facc15','#ef4444']}]}})};
@@ -1025,8 +1025,8 @@ function showFuPicCustomers(i){
  '<div class="card" style="margin-top:12px">'+tbl(['No','Nama Customer','No. Member','Invoice','Value'],rows,'65vh')+'</div>'+
  '<div style="text-align:right;margin-top:12px"><button class="b x" onclick="closeM()">Tutup</button></div>');
 }
-function renderFuSalesHistory(){
- const box=$('fuSalesHistoryPanel');if(!box||!isEd())return;
+function renderFuSalesHistory(targetId='fuSalesHistoryPanel'){
+ const box=$(targetId);if(!box||!isEd())return;
  const all=Array.isArray(S.fuHistory)?S.fuHistory:[];
  initPeriod();
  const startY=inputYmd(PERIOD.start),endY=inputYmd(PERIOD.end);
@@ -1093,6 +1093,7 @@ function renderFuSalesHistory(){
   .sort((a,b)=>b.value-a.value||b.invoice-a.invoice);
  window.fuPicCustomerData={};
  picRows.forEach((g,i)=>window.fuPicCustomerData[i]={pic:g.name,customers:g.customerList,invoice:g.invoice,value:g.value});
+ window.fuInvoiceDetailData=[...selectedInvoices.values()].sort((a,b)=>a.ymd-b.ymd).map(inv=>({...inv,customer:(members.find(m=>String(m.n)===String(inv.member_no))||{}).nm||'Nama customer tidak tersedia'}));
  const topFU=fuRows[0],topInvoice=picRows[0],totalFU=records.length;
  const totalCustomers=new Set(records.map(x=>x.member_no).filter(Boolean)).size;
  const totalInvoices=selectedInvoices.size,totalValue=[...selectedInvoices.values()].reduce((sum,x)=>sum+x.value,0);
@@ -1127,9 +1128,15 @@ function renderFuSalesHistory(){
  '<div class="card" style="margin:12px 0"><h3>📈 History Bulanan & Growth FU</h3><p class="mu">Invoice tercetak dihitung dari seluruh transaksi pada dataset. Cakupan FU = customer ber-invoice yang berhasil di-FU sebelum transaksi ÷ seluruh customer yang bertransaksi. % Invoice Hasil FU = invoice yang kembali dalam 0–7 hari setelah FU ÷ seluruh invoice tercetak. Konversi Customer FU = customer yang kembali bertransaksi ÷ seluruh customer unik yang di-FU. Growth dihitung terhadap bulan sebelumnya (MoM).</p>'+monthlyTable+'</div>'+  '<div class="grid">'+card('Total FU',totalFU,'Aktivitas FU pada bulan terpilih')+card('Customer unik di-FU',totalCustomers,'Member berbeda')+card('Invoice hasil FU',hasInvoiceDetail?totalInvoices:'Belum tersedia','Invoice kembali dalam 0–7 hari setelah FU')+card('Value hasil FU',hasInvoiceDetail?rp(totalValue):'Belum tersedia','Nilai invoice yang teratribusi')+'</div>'+
  '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>🏆 Pencatat FU terbanyak</h3><div style="font-size:20px;font-weight:800">'+(topFU?esc(topFU.name):'-')+'</div><p class="mu">'+(topFU?topFU.fu+' FU':'Belum ada data')+'</p></div>'+
  '<div class="card"><h3>🏆 PIC Sales dengan transaksi hasil FU tertinggi</h3><div style="font-size:20px;font-weight:800">'+(topInvoice?esc(topInvoice.name):'-')+'</div><p class="mu">'+(topInvoice?topInvoice.invoice+' invoice · '+rp(topInvoice.value):'Belum ada transaksi teratribusi')+'</p></div></div>'+
+ '<div class="card" style="margin-top:12px"><h3>📋 Detail Invoice Hasil FU</h3>'+tbl(['No','Tanggal Invoice','No. Invoice','Customer','PIC Sales','Value'],(window.fuInvoiceDetailData||[]).map((x,i)=>[i+1,fd(x.ymd),'<button class="lnk" onclick="showFuInvoiceCustomer('+i+')">'+esc(x.receipt)+'</button>',esc(x.customer),esc(x.pic),rp(x.value)]),'420px')+'</div>'+
  '<div class="card" style="margin-top:12px"><h3>📊 Ranking PIC Sales – Invoice Hasil FU</h3>'+tbl(['Rank','PIC Sales dari Excel','Customer Kembali','Invoice','Value Hasil FU'],picDetail,'420px')+'</div>'+
  '<div class="card" style="margin-top:12px"><h3>📝 Aktivitas FU per Pencatat</h3>'+tbl(['Rank','Pencatat FU','Total FU','Customer Unik'],fuDetail,'360px')+'</div>'+
  (!hasInvoiceDetail?'<p class="no" style="margin-top:10px">Dataset yang tersimpan belum memiliki rincian invoice per tanggal dan PIC. Rincian invoice akan dibaca dari dataset terakhir yang sudah tersimpan. Snapshot lama menggunakan PIC utama customer bila PIC per invoice belum tersedia.</p>':'<p class="mu" style="margin-top:10px">Aturan atribusi: invoice dihitung satu kali, lalu dikaitkan ke FU terakhir pada member yang terjadi 0–7 hari sebelum tanggal invoice. PIC Sales diambil dari kode salesperson invoice jika tersedia; untuk snapshot lama digunakan PIC utama customer yang tersimpan di dataset. Nilai menggunakan Amount Exclude Sales.</p>');
+}
+function showFuInvoiceCustomer(i){
+ const x=(window.fuInvoiceDetailData||[])[i];if(!x)return toast('Detail invoice tidak ditemukan','bad');
+ const m=(BASE_D||D).members.find(v=>String(v.n)===String(x.member_no))||{};
+ modal('<h2>🧾 Detail Invoice Hasil FU</h2>'+tbl(['Informasi','Detail'],[['Customer',esc(x.customer)],['No. Member',esc(x.member_no)],['No. Invoice',esc(x.receipt)],['Tanggal Invoice',fd(x.ymd)],['PIC Sales',esc(x.pic)],['Nilai Transaksi',rp(x.value)],['Tanggal FU terkait',fd(fuHistoryDateKey((S.fuHistory||[]).find(f=>String(f.member_no)===String(x.member_no)&&fuHistoryDateKey(f)<=x.ymd&&x.ymd<=addD(fuHistoryDateKey(f),7))||{}))]],'360px'));
 }
 async function loadFuEffectiveness(){
  const box=$('fuEffectivenessPanel');if(!box||!isEd())return;
@@ -1137,7 +1144,7 @@ async function loadFuEffectiveness(){
  try{const q=await sb.rpc('m10_get_fu_feedback');if(q.error)throw q.error;fuEffectivenessCache=q.data||[];renderFuEffectiveness()}
  catch(e){box.innerHTML='<h3>📊 Monitoring Efektivitas Follow Up</h3><p class="no">Gagal memuat data: '+esc(e.message||String(e))+'</p>'}
 }
-AFTER.fu=()=>loadFeedbackPanel();
+AFTER.fu=()=>{renderFuSalesHistory('fuSalesFollowupPanel');loadFeedbackPanel()};
 AFTER.efffu=()=>{renderFuSalesHistory();loadFuEffectiveness()};
 loadEmb().then(j=>{D=j;boot()}).catch(e=>{document.getElementById('login').innerHTML='<p style="margin:auto;color:#fca5a5;padding:30px">Browser tidak mendukung pembukaan data terkompres. Gunakan Chrome/Edge/Safari versi terbaru.</p>'});
 </script>
