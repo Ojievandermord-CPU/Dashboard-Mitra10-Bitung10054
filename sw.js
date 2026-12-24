@@ -1,5 +1,5 @@
-const CACHE='m10-pwa-shell-btg-v13';
-const SHELL=['./','./index.html','./manifest.json','./icon.svg'];
+const CACHE='m10-pwa-shell-btg-v14';
+const SHELL=['./','./index.html','./manifest.json?v=btg-20261225-v2','./icon.svg?v=btg-20261225-v2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('m10-pwa-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
