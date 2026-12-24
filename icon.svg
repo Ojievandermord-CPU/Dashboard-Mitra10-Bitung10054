@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0b1220"/><rect x="36" y="36" width="440" height="440" rx="92" fill="#131c31" stroke="#ff6a13" stroke-width="14"/><path d="M104 356V156h48l104 128 104-128h48v200h-52V238L256 360 156 238v118z" fill="#ff6a13"/><path d="M178 396h156" stroke="#e8eef9" stroke-width="18" stroke-linecap="round"/><circle cx="256" cy="108" r="18" fill="#22c55e"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#0756b8"/>
+<rect x="24" y="24" width="464" height="464" rx="100" fill="#1268d5" stroke="#dceeff" stroke-width="12"/>
+<circle cx="256" cy="190" r="82" fill="#fff" opacity=".16"/>
+<text x="256" y="260" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="112" font-weight="800" letter-spacing="-7" fill="#fff">BTG</text>
+<text x="256" y="366" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="700" letter-spacing="3" fill="#eaf4ff">MEMBER</text>
+<path d="M170 414h172" stroke="#ffd629" stroke-width="16" stroke-linecap="round"/>
+</svg>
