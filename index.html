@@ -122,7 +122,7 @@ input,select,textarea{border-color:#d3e0ef!important;color:#1c3652!important;bor
 <script id="dj" type="text/plain">H4sIALqCBmsC/4VSwU6EMBD9lYaDJw/sajxwK1CXxtKSAuGw2QOuNWqWhUCN0c3+u52WXTGyMeHw5r2hM+9lDl49tM9egJb+8s5f+Itr5G1rPRhm7d0zISTlK4R5jCrMmGfUEBeJFCIFnLEyDU2D5UvKYmhOcUEkxbY5Ng/k7nfKY1HlQCZYxhWWBHAhBHOkKHMCLLpCiQhDSiyd0jwijGFOjA4EzjJGMY+c/ECLKCEcIGEkKiSNMLPzGF0lxbhahikvLJuXPJbw9MbQX+1eGZ+HGZ8BWkytmnimbl3513CAbmY9O/5s25XO+SjNmHfKb/+Om0QQoNtJCq66FIRTZ7IwwtEoQwdhWKTbHpLxDW7aPdyCgf98kOhT/br7hPb1zzn5G1CGfmujzuudGlDWt29qqy2jWz2OGheADaoXc4O46y50uHX1ad9GNY+qtzcLs/bq4wRbfWZV02nYTffv6vgNnZRiEfcCAAA=</script>
 
 <script>
-const APP_BUILD='v9.23-20261201';
+const APP_BUILD='v9.24-20261229';
 /* ===== KONFIGURASI SUPABASE (isi setelah menjalankan supabase_setup.sql) ===== */
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
@@ -231,13 +231,16 @@ async function fetchFULog(from,to){
 const BE={
  async load(){ if(MODE=='cl')return CLB.load(); if(demo){S.fu=LS.g('fu_'+MK,{});S.fuHistory=Object.entries(LS.g('fu_'+MK,{})).map(([member_no,r])=>r);S.script=LS.g('script',DEF_SCRIPT);S.act=LS.g('act',[]);S.users=LS.g('users',[]);S.up=LS.g('up',null);S.maintenance=LS.g('maintenance',null);return}
   const yr=new Date().getFullYear(),yearEnd=(yr+1)+'-01-01T00:00:00',prevStart=(yr-1)+'-01-01T00:00:00';
+  // Member hanya membutuhkan FU bulan berjalan. Riwayat setahun dan log lengkap dimuat khusus Owner/Editor.
+  const editor=isEd(),monthEnd=(+MK.slice(4,6)===12?(+MK.slice(0,4)+1):+MK.slice(0,4))+'-'+String((+MK.slice(4,6)%12)+1).padStart(2,'0')+'-01T00:00:00';
+  const logStart=editor?prevStart:MK.slice(0,4)+'-'+MK.slice(4,6)+'-01T00:00:00';
   const [f,hist,s,a,u,fl,sys]=await Promise.all([
    sb.from('m10_followups').select('*').eq('month',MK),
-   sb.from('m10_followups').select('*').gte('fu_at',prevStart).lt('fu_at',yearEnd),
+   editor?sb.from('m10_followups').select('*').gte('fu_at',prevStart).lt('fu_at',yearEnd):Promise.resolve({data:[]}),
    sb.from('m10_settings').select('*'),
-   isEd()?sb.from('m10_activity').select('*').order('at',{ascending:false}).limit(300):Promise.resolve({data:[]}),
-   isEd()?sb.from('m10_profiles').select('*'):Promise.resolve({data:[]}),
-   fetchFULog(prevStart,yearEnd),
+   editor?sb.from('m10_activity').select('*').order('at',{ascending:false}).limit(300):Promise.resolve({data:[]}),
+   editor?sb.from('m10_profiles').select('*'):Promise.resolve({data:[]}),
+   fetchFULog(logStart,editor?yearEnd:monthEnd),
    sb.from('m10_system').select('maintenance,message,set_by,set_at').eq('id',1).maybeSingle()
   ]);
   for(const r of [f,hist,s,a,u,fl,sys])if(r&&r.error)throw r.error;
@@ -332,19 +335,14 @@ async function doLogin(reg){
  finally{if($('login')&&$('login').style.display!=='none')setLoginLoading(false);}
 }
 async function ensureLatestBuild(){
- // Periksa HTML yang sedang dipublikasikan sebelum memulihkan sesi/login.
- // Query unik + no-store membantu menghindari HTML versi lama dari cache.
+ // Cek file versi kecil; jangan unduh ulang seluruh HTML dashboard sebelum login.
  if(REC||new URLSearchParams(location.search).has('code'))return false;
  try{
-  const response=await fetch(location.pathname+'?__latest='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+  const response=await fetch('./version.json?__latest='+Date.now(),{cache:'no-store',credentials:'same-origin'});
   if(!response.ok)return false;
-  const html=await response.text();
-  const found=html.match(/const APP_BUILD=['"]([^'"]+)['"]/);
-  if(found&&found[1]!==APP_BUILD){
-   const next=new URL(location.href);
-   next.searchParams.set('__refresh',found[1]);
-   location.replace(next.toString());
-   return true;
+  const info=await response.json();
+  if(info&&info.build&&info.build!==APP_BUILD){
+   const next=new URL(location.href);next.searchParams.set('__refresh',info.build);location.replace(next.toString());return true;
   }
  }catch(e){console.warn('Pemeriksaan versi terbaru gagal sementara:',e)}
  return false;
@@ -356,7 +354,7 @@ async function boot(){if(await ensureLatestBuild())return;if(MODE=='cl'){const m
 async function unlockEmb(){console.warn('Dataset utama tidak ditemukan di Supabase. Dashboard tidak menggunakan salinan data lokal.');return false}
 function showMaintenance(){$('app').style.display='none';$('login').style.display='flex';$('login').innerHTML=`<div class="card" style="max-width:430px;padding:28px">${brand(70)}<h2 style="margin-top:18px;color:#fbbf24">🔒 Sistem Terkunci</h2><p style="font-size:16px;font-weight:700">Sistem sedang dalam pemeliharaan oleh Owner.</p><p class="mu">Silakan kembali beberapa saat lagi. Akses dashboard sementara dinonaktifkan.</p><small class="mu">presented by : Sahroji</small></div>`}
 async function toggleMaintenance(){if(!isOw())return deny('Kunci sistem',1);const active=!(S.maintenance&&S.maintenance.active);if(!confirm(active?'Kunci dashboard untuk semua user selain Owner?':'Buka kembali akses dashboard untuk semua user?'))return;try{const r=await sb.rpc('m10_set_maintenance',{p_active:active,p_message:active?'Sistem sedang dalam pemeliharaan oleh Owner.':null});if(r.error)throw r.error;await BE.load();toast(active?'Dashboard dikunci untuk semua user.':'Dashboard dibuka kembali.');render(true)}catch(e){toast('Gagal mengubah status kunci: '+(e.message||e),'bad')}}
-async function enter(u){if(u.role==='owner')u.name='Sahroji';S.user=u;await BE.load();const loginKey='m10_last_login_'+String(u.email||'').toLowerCase();let localPrev=null;try{localPrev=localStorage.getItem(loginKey)}catch(e){}const prev=(S.act||[]).filter(a=>a.email===u.email&&String(a.action||'').toUpperCase()==='LOGIN').sort((a,b)=>new Date(b.at)-new Date(a.at))[0];S.lastLoginAt=prev&&prev.at?prev.at:localPrev;S.loginGap=S.lastLoginAt?Math.max(0,Date.now()-new Date(S.lastLoginAt).getTime()):0;try{localStorage.setItem(loginKey,new Date().toISOString())}catch(e){}if(S.maintenance&&S.maintenance.active&&!isOw()){S.user=null;return showMaintenance()}let j=null;if(MODE==='sb'){j=await BE.loadData();if(j)D=j;else if(D.empty)await unlockEmb()}else{j=await BE.loadData();if(j)D=j}if(!D||!Array.isArray(D.members)||!Array.isArray(D.ots)||!D.sp){S.user=null;return showLogin(window.datasetLoadDiagnostic||'Dataset dashboard gagal dimuat atau struktur tidak valid. Coba muat ulang, data tidak diubah.')}prep();BASE_D=D?JSON.parse(JSON.stringify(D)):null;initPeriod();BE.sub();$('login').style.display='none';$('app').style.display='block';
+async function enter(u){if(u.role==='owner')u.name='Sahroji';S.user=u;await BE.load();const loginKey='m10_last_login_'+String(u.email||'').toLowerCase();let localPrev=null;try{localPrev=localStorage.getItem(loginKey)}catch(e){}const prev=(S.act||[]).filter(a=>a.email===u.email&&String(a.action||'').toUpperCase()==='LOGIN').sort((a,b)=>new Date(b.at)-new Date(a.at))[0];S.lastLoginAt=prev&&prev.at?prev.at:localPrev;S.loginGap=S.lastLoginAt?Math.max(0,Date.now()-new Date(S.lastLoginAt).getTime()):0;try{localStorage.setItem(loginKey,new Date().toISOString())}catch(e){}if(S.maintenance&&S.maintenance.active&&!isOw()){S.user=null;return showMaintenance()}let j=null;const loaded=await Promise.all([BE.load(),BE.loadData()]);j=loaded[1];if(j)D=j;else if(D&&D.empty)await unlockEmb();if(!D||!Array.isArray(D.members)||!Array.isArray(D.ots)||!D.sp){S.user=null;return showLogin(window.datasetLoadDiagnostic||'Dataset dashboard gagal dimuat atau struktur tidak valid. Coba muat ulang, data tidak diubah.')}prep();BASE_D=D?JSON.parse(JSON.stringify(D)):null;initPeriod();BE.sub();$('login').style.display='none';$('app').style.display='block';
  $('app').innerHTML=`<header>${brand(40)}<div style="font-weight:700;font-size:16px"><span class="live"></span>Welcome, ${esc(u.name)} - ${u.role==='owner'?'Owner':u.role==='editor'?'Editor':'Member'} <small class="mu" style="font-weight:400">v9.0</small></div><div class="upd" id="upd"></div>
  <div class="mu" style="font-size:12px">${u.role[0].toUpperCase()+u.role.slice(1)} ${isOw()?`<button class="b ${S.maintenance&&S.maintenance.active?'g':'r'}" onclick="toggleMaintenance()">${S.maintenance&&S.maintenance.active?'🔓 Buka Sistem':'🔒 Kunci Sistem'}</button>`:''} ${MODE=='cl'?'':'<button class="b x" onclick="logout()">Keluar</button>'}</div></header>
  <div id="dashboardTimeBar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 18px;background:linear-gradient(90deg,#eaf3ff,#fff);border-bottom:1px solid #d7e5f7"><div style="font-weight:700;color:#0756b8">🕒 <span id="dashboardClock">--:--:--</span> <span id="dashboardDate" style="font-weight:500;color:#647b99;margin-left:6px">Memuat tanggal…</span></div><div id="lastLoginInfo" style="font-size:12px;color:#647b99">Memuat informasi login terakhir…</div></div><div class="wrap"><nav id="nav"></nav><main id="main"></main></div>`;startDashboardClock();renderLastLogin();const ns=$('netStatus');if(ns){ns.classList.add('net-in-app');$('app').insertBefore(ns,$('app').firstChild);}BE.log('LOGIN');startRuntimeMonitor();guardInit();startPresence();startIdleGuard();startBuildGuard();render()}
@@ -392,13 +390,11 @@ function startIdleGuard(){
 async function checkApplicationBuild(){
  if(!S.user||MODE!=='sb')return;
  try{
-  const response=await fetch(location.pathname+'?__buildcheck='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+  const response=await fetch('./version.json?__buildcheck='+Date.now(),{cache:'no-store',credentials:'same-origin'});
   if(!response.ok)return;
-  const html=await response.text();
-  const found=html.match(/const APP_BUILD=['"]([^'"]+)['"]/);
-  if(found&&found[1]!==APP_BUILD){
-   await expireSession('Dashboard telah diperbarui. Silakan login kembali untuk menggunakan versi terbaru.');
-   location.reload();
+  const info=await response.json();
+  if(info&&info.build&&info.build!==APP_BUILD){
+   await expireSession('Dashboard telah diperbarui. Silakan login kembali untuk menggunakan versi terbaru.');location.reload();
   }
  }catch(e){console.warn('Pemeriksaan versi dashboard tertunda:',e)}
 }
