@@ -159,7 +159,7 @@ const BE={
 };
 /* ---------- login ---------- */
 function showLogin(msg){$('app').style.display='none';$('login').style.display='flex';let m=1;
- $('login').innerHTML=`<div class="card">${brand(70)}<h2 style="margin-top:14px">Kontrol Member <small class="mu" style="font-weight:400">v9.0</small></h2><p class="mu">Login dengan email yang sudah didaftarkan</p>
+ $('login').innerHTML=`<div class="card">${brand(70)}<div style="margin:12px 0 4px;text-align:center;font-size:13px;letter-spacing:2px;font-weight:800;color:#dbeafe">PRESENTED BY <span style="color:#60a5fa">SAHROJI</span></div><h2 style="margin-top:14px">Kontrol Member <small class="mu" style="font-weight:400">v9.0</small></h2><p class="mu">Login dengan email yang sudah didaftarkan</p>
  <input id="le" type="email" placeholder="Email"><input id="lp" type="password" placeholder="Password"><input id="ln" placeholder="Nama Sales (khusus daftar baru)">
  <p style="color:#fca5a5;min-height:18px" id="lm">${msg||''}</p><button id="loginBtn" class="b o" style="width:100%;padding:10px" onclick="doLogin(0)">Masuk</button>
  <button id="registerBtn" class="b x" style="width:100%;margin-top:6px" onclick="doLogin(1)">Daftar (menunggu persetujuan Owner/Editor)</button>
