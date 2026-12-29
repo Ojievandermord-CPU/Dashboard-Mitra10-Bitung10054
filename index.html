@@ -2,7 +2,7 @@
 <title>Dashboard Kontrol Member - Mitra10 Bitung Cikupa</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';"></script>
 <style>
 :root{--bg:#f2f7ff;--card:#ffffff;--bd:#d7e5f7;--tx:#12325b;--mu:#647b99;--or:#0756b8;--bl:#1769d2;--gr:#22a06b;--rd:#dc3545;--yl:#facc15}
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;color:var(--tx);background:linear-gradient(135deg,#f5f9ff,#e7f1ff,#ffffff,#edf5ff);background-size:300% 300%;animation:bg 22s ease infinite;min-height:100vh}
@@ -147,7 +147,7 @@ const APP_BUILD='v9.28-20261230';
 const SB_URL='https://hvdhzqirqmuhwzuikezw.supabase.co',SB_KEY='sb_publishable_VhNXgBLDo30vMB2IBSb4Gg_QJG_OVhD';
 /* ================================================================================ */
 let D=null;async function loadEmb(){const s=atob(document.getElementById('dj').textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
-let REC=/type=recovery/.test(location.hash);const RECOVERY_REDIRECT='https://ojievandermord-cpu.github.io/Dashboard-Mitra10-Bitung10054/';const demo=false,sb=(SB_URL&&SB_KEY)?supabase.createClient(SB_URL,SB_KEY):null;
+let REC=/type=recovery/.test(location.hash);const RECOVERY_REDIRECT='https://ojievandermord-cpu.github.io/Dashboard-Mitra10-Bitung10054/';const demo=false,sb=(SB_URL&&SB_KEY&&window.supabase&&typeof window.supabase.createClient==='function')?window.supabase.createClient(SB_URL,SB_KEY):null;
 if(sb&&sb.auth&&sb.auth.onAuthStateChange)sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){REC=true;setTimeout(()=>showReset(),0)}});
 let MODE='sb',CLD=null,CLA=null,CLU=null;
 async function detectCL(){try{if(!(window.claude&&claude.use))return;const db=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),6000))]);if(!db)return;CLD=db;CLU=await claude.use('user');CLA=await claude.use('assets');MODE='cl'}catch(e){}}
@@ -367,7 +367,7 @@ async function ensureLatestBuild(){
  }catch(e){console.warn('Pemeriksaan versi terbaru gagal sementara:',e)}
  return false;
 }
-async function boot(){if(await ensureLatestBuild())return;if(MODE=='cl'){const me=await CLU.me();return enter({email:me.email||me.id||'-',name:me.name||'Pengguna',role:me.isOwner?'owner':me.canEdit?'editor':'member'})}if(demo)return showLogin();const code=new URLSearchParams(location.search).get('code');if(code){const ex=await sb.auth.exchangeCodeForSession(code);if(ex.error){REC=false;try{history.replaceState(null,'',location.pathname)}catch(e){}return showLogin('Link reset tidak valid atau kedaluwarsa. Silakan minta Owner mengirim link baru.')}REC=true;return showReset()}if(REC){const ss=await sb.auth.getSession();if(ss.data.session)return showReset();return showLogin('Sesi reset tidak ditemukan. Minta Owner mengirim link reset baru.')}try{if(localStorage.getItem('m10_force_login')==='1')return showLogin('Anda sudah keluar. Silakan login kembali.')}catch(e){}const {data}=await sb.auth.getSession();if(!data.session)return showLogin();S.uid=data.session.user.id;
+async function boot(){if(await ensureLatestBuild())return;if(!sb&&MODE!=='cl')return showLogin('Layanan login belum berhasil dimuat. Periksa koneksi internet, lalu tekan Muat Ulang.');if(MODE=='cl'){const me=await CLU.me();return enter({email:me.email||me.id||'-',name:me.name||'Pengguna',role:me.isOwner?'owner':me.canEdit?'editor':'member'})}if(demo)return showLogin();const code=new URLSearchParams(location.search).get('code');if(code){const ex=await sb.auth.exchangeCodeForSession(code);if(ex.error){REC=false;try{history.replaceState(null,'',location.pathname)}catch(e){}return showLogin('Link reset tidak valid atau kedaluwarsa. Silakan minta Owner mengirim link baru.')}REC=true;return showReset()}if(REC){const ss=await sb.auth.getSession();if(ss.data.session)return showReset();return showLogin('Sesi reset tidak ditemukan. Minta Owner mengirim link reset baru.')}try{if(localStorage.getItem('m10_force_login')==='1')return showLogin('Anda sudah keluar. Silakan login kembali.')}catch(e){}const {data}=await sb.auth.getSession();if(!data.session)return showLogin();S.uid=data.session.user.id;
  const pr=await sb.from('m10_profiles').select('*').eq('id',data.session.user.id).single();const p=pr.data;
  if(!p||p.status!='approved'){await sb.auth.signOut();return showLogin(p&&p.status=='blocked'?'Akun diblokir.':'Akun belum disetujui Owner/Editor.')}
  enter({email:p.email,name:p.name||p.email,role:p.role})}  /* sesi tersimpan => Owner & user disetujui langsung masuk tanpa login ulang */
