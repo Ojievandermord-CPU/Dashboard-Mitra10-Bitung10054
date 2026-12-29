@@ -164,7 +164,7 @@ function showLogin(msg){$('app').style.display='none';$('login').style.display='
  <p style="color:#fca5a5;min-height:18px" id="lm">${msg||''}</p><button id="loginBtn" class="b o" style="width:100%;padding:10px" onclick="doLogin(0)">Masuk</button>
  <button id="registerBtn" class="b x" style="width:100%;margin-top:6px" onclick="doLogin(1)">Daftar (menunggu persetujuan Owner/Editor)</button>
  <button class="lnk" style="margin-top:12px" onclick="showForgot()">🔑 Lupa password?</button>
- ${demo?'<small class="mu">Mode demo (Supabase belum diisi)</small>':''}</div>`}
+ ${demo?'<small class="mu">Mode demo (Supabase belum diisi)</small>':''}<div style="margin-top:18px;padding-top:10px;border-top:1px solid #25334f;text-align:center;font-size:11px;letter-spacing:1.5px;font-weight:700;color:#8fa0bf">PRESENTED BY <span style="color:#60a5fa">SAHROJI</span></div></div>`}
 function demoIn(r){enter({email:r+'@demo.local',name:r=='owner'?'Owner':'Sales Demo',role:r})}
 function setLoginLoading(on,label){
  const b=$('loginBtn'),r=$('registerBtn'),m=$('lm');
@@ -206,7 +206,7 @@ async function toggleMaintenance(){if(!isOw())return deny('Kunci sistem',1);cons
 async function enter(u){if(u.role==='owner')u.name='Sahroji';S.user=u;let j=null;const [loaded]=await Promise.all([BE.load(),BE.loadData().then(x=>{j=x}).catch(e=>{console.warn('Dataset load:',e);return null})]);if(j)D=j;const prev=(S.act||[]).filter(a=>a.email===u.email&&String(a.action||'').toUpperCase()==='LOGIN').sort((a,b)=>new Date(b.at)-new Date(a.at))[0];S.loginGap=prev?Math.max(0,Date.now()-new Date(prev.at).getTime()):0;if(S.maintenance&&S.maintenance.active&&!isOw()){S.user=null;return showMaintenance()}if(!j&&D.empty)await unlockEmb();prep();BASE_D=D?JSON.parse(JSON.stringify(D)):null;initPeriod();BE.sub();$('login').style.display='none';$('app').style.display='block';
  $('app').innerHTML=`<header>${brand(40)}<div style="font-weight:700;font-size:16px"><span class="live"></span>Welcome, ${esc(u.name)} - ${u.role==='owner'?'Owner':u.role==='editor'?'Editor':'Member'} <small class="mu" style="font-weight:400">v9.0</small></div><div class="upd" id="upd"></div>
  <div class="mu" style="font-size:12px">${u.role[0].toUpperCase()+u.role.slice(1)} ${isOw()?`<button class="b ${S.maintenance&&S.maintenance.active?'g':'r'}" onclick="toggleMaintenance()">${S.maintenance&&S.maintenance.active?'🔓 Buka Sistem':'🔒 Kunci Sistem'}</button>`:''} ${MODE=='cl'?'':'<button class="b x" onclick="logout()">Keluar</button>'}</div></header>
- <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>`;if(u.role!=='owner'&&u.role!=='editor')BE.log('LOGIN');guardInit();startPresence();render()}
+ <div style="text-align:center;padding:10px 12px 2px;font-size:11px;letter-spacing:1.6px;font-weight:700;color:#8fa0bf">PRESENTED BY <span style="color:#60a5fa">SAHROJI</span></div><div class="wrap"><nav id="nav"></nav><main id="main"></main></div>`;if(u.role!=='owner'&&u.role!=='editor')BE.log('LOGIN');guardInit();startPresence();render()}
 async function logout(){if(!demo)await sb.auth.signOut();location.reload()}
 /* ---------- pengolah Excel -> data (port dari build_data.py) ---------- */
 function buildData(SR,MR,BR,OR){
